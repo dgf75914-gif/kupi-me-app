@@ -25,7 +25,6 @@ const path = require('path');
 })();
 
 const db = require('./lib/db');
-db.init();
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const WEBAPP_URL = process.env.WEBAPP_URL; // например https://kupi-me.up.railway.app
@@ -96,5 +95,8 @@ async function pollLoop() {
   }
 }
 
-console.log('[bot] Запущен, ждём /start...');
-pollLoop();
+(async () => {
+  await db.init();
+  console.log('[bot] Запущен, ждём /start...');
+  pollLoop();
+})();

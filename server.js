@@ -28,11 +28,13 @@ const { verifyInitData } = require('./lib/telegramAuth');
 const { CATEGORIES, CITIES, seedIfNeeded } = require('./lib/seed');
 const { checkContent } = require('./lib/moderation');
 const notify = require('./lib/notify');
+const photoStore = require('./lib/photoStore');
 
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const DEV_MODE = process.env.DEV_MODE === 'true';
 const SEED_DEMO_DATA = process.env.SEED_DEMO_DATA === 'true';
+const STORAGE_CHAT_ID = process.env.STORAGE_CHAT_ID || '';
 
 if (!BOT_TOKEN && !DEV_MODE) {
   console.error('BOT_TOKEN не задан в .env. Без него сервер не сможет проверять подпись Telegram и откажется запускаться (кроме DEV_MODE=true для локальной разработки).');
@@ -42,9 +44,9 @@ if (DEV_MODE) {
   console.warn('[server] DEV_MODE=true — проверка подписи Telegram ОТКЛЮЧЕНА. Никогда не используйте это на публичном сервере.');
 }
 
-db.init();
-if (SEED_DEMO_DATA) seedIfNeeded(db);
 notify.init(BOT_TOKEN);
+photoStore.init(BOT_TOKEN, STORAGE_CHAT_ID);
+console.log(`[server] Фото: ${photoStore.useTelegram() ? 'через Telegram (STORAGE_CHAT_ID задан)' : 'локальный диск data/uploads/'}.`);
 
 const REPORT_REASONS = ['spam', 'prohibited', 'fraud', 'wrong_category', 'other'];
 
@@ -65,13 +67,12 @@ function isAdmin(user) {
 }
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const UPLOAD_DIR = path.join(__dirname, 'data', 'uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
 // Формат наших собственных ссылок на загруженные фото — генерируются только
 // сервером (см. /api/uploads), поэтому строго проверяем их при валидации.
-const PHOTO_URL_RE = /^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/;
+// /uploads/<uuid>.ext — локальный диск; /photo/<file_id> — Telegram-хранилище.
+const PHOTO_URL_RE = /^\/(uploads\/[a-f0-9-]+\.(jpg|png|webp)|photo\/[A-Za-z0-9_-]{10,150})$/;
 const CATEGORY_ID_RE = /^[a-z][a-z0-9-]{1,29}$/;
 const MAX_PHOTOS = 6;
 const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
@@ -85,12 +86,11 @@ function isSafeHttpUrl(str) {
   }
 }
 
-function deletePhotoFiles(photos) {
+function removePhotos(photos) {
   if (!Array.isArray(photos)) return;
   for (const url of photos) {
-    const filename = String(url).split('/').pop();
-    if (!filename) continue;
-    fs.unlink(path.join(UPLOAD_DIR, filename), () => {});
+    const ref = String(url).split('/').pop();
+    if (ref) photoStore.remove(ref);
   }
 }
 
@@ -310,7 +310,7 @@ async function handleApi(req, res, pathname, query) {
 
     const removedPhotos = (existing.photos || []).filter((p) => !validated.value.photos.includes(p));
     const updated = db.updateListing(existing.id, validated.value);
-    deletePhotoFiles(removedPhotos);
+    removePhotos(removedPhotos);
     return sendJSON(res, 200, toDetail(updated, auth.user));
   }
 
@@ -320,7 +320,7 @@ async function handleApi(req, res, pathname, query) {
     if (!listing) return sendError(res, 404, 'Объявление не найдено');
     if (listing.sellerId !== auth.user.id) return sendError(res, 403, 'Можно удалять только свои объявления');
     const removed = db.deleteListing(listing.id);
-    deletePhotoFiles(removed && removed.photos);
+    removePhotos(removed && removed.photos);
     return sendJSON(res, 200, { ok: true });
   }
 
@@ -347,11 +347,11 @@ async function handleApi(req, res, pathname, query) {
     }
 
     const ext = mime === 'jpeg' ? 'jpg' : mime;
-    const filename = `${crypto.randomUUID()}.${ext}`;
-    try { fs.writeFileSync(path.join(UPLOAD_DIR, filename), buffer); }
+    let saved;
+    try { saved = await photoStore.save(buffer, ext, `image/${mime}`); }
     catch (e) { console.error('[server] Не удалось сохранить фото:', e.message); return sendError(res, 500, 'Не удалось сохранить фото'); }
 
-    return sendJSON(res, 201, { url: `/uploads/${filename}` });
+    return sendJSON(res, 201, { url: saved.url });
   }
 
   const favMatch = pathname.match(/^\/api\/favorites\/([^/]+)\/toggle$/);
@@ -448,7 +448,7 @@ async function handleApi(req, res, pathname, query) {
     if (adminListingMatch && req.method === 'DELETE') {
       const removed = db.deleteListing(adminListingMatch[1]);
       if (!removed) return sendError(res, 404, 'Объявление не найдено');
-      deletePhotoFiles(removed.photos);
+      removePhotos(removed.photos);
       return sendJSON(res, 200, { ok: true });
     }
 
@@ -533,7 +533,7 @@ async function handleApi(req, res, pathname, query) {
     if (adMatch && req.method === 'DELETE') {
       const removed = db.deleteAd(adMatch[1]);
       if (!removed) return sendError(res, 404, 'Баннер не найден');
-      deletePhotoFiles([removed.imageUrl]);
+      removePhotos([removed.imageUrl]);
       return sendJSON(res, 200, { ok: true });
     }
 
@@ -617,12 +617,27 @@ function serveUpload(req, res, pathname) {
   if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed');
   const filename = pathname.slice('/uploads/'.length);
   if (!/^[a-f0-9-]+\.(jpg|png|webp)$/.test(filename)) return sendError(res, 404, 'Not found');
-  fs.readFile(path.join(UPLOAD_DIR, filename), (err, data) => {
+  fs.readFile(path.join(photoStore.UPLOAD_DIR, filename), (err, data) => {
     if (err) return sendError(res, 404, 'Not found');
     const ext = path.extname(filename);
     res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable' });
     res.end(data);
   });
+}
+
+// Прокси на Telegram-хранилище фото — токен бота никогда не попадает в браузер.
+async function servePhoto(req, res, pathname) {
+  if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed');
+  const fileId = pathname.slice('/photo/'.length);
+  if (!/^[A-Za-z0-9_-]{10,150}$/.test(fileId)) return sendError(res, 404, 'Not found');
+  try {
+    const file = await photoStore.fetchBuffer(fileId);
+    if (!file) return sendError(res, 404, 'Not found');
+    res.writeHead(200, { 'Content-Type': file.contentType, 'Cache-Control': 'public, max-age=3600' });
+    res.end(file.buffer);
+  } catch (e) {
+    sendError(res, 404, 'Not found');
+  }
 }
 
 // ---------- Статика ----------
@@ -654,11 +669,18 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname.startsWith('/uploads/')) return serveUpload(req, res, pathname);
+  if (pathname.startsWith('/photo/')) {
+    return servePhoto(req, res, pathname).catch((e) => { console.error('[server] Ошибка отдачи фото:', e); sendError(res, 500, 'Ошибка'); });
+  }
 
   if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed');
   serveStatic(req, res, pathname);
 });
 
-server.listen(PORT, () => {
-  console.log(`[server] kupi.me запущен на порту ${PORT} (DEV_MODE=${DEV_MODE}, SEED_DEMO_DATA=${SEED_DEMO_DATA})`);
-});
+(async () => {
+  await db.init();
+  if (SEED_DEMO_DATA) seedIfNeeded(db);
+  server.listen(PORT, () => {
+    console.log(`[server] kupi.me запущен на порту ${PORT} (DEV_MODE=${DEV_MODE}, SEED_DEMO_DATA=${SEED_DEMO_DATA})`);
+  });
+})();
