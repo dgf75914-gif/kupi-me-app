@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>kupi.me — объявления по Черногории</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F3F6F5;
+    --surface:#FFFFFF;
+    --ink:#0E2233;
+    --ink-soft:#5B6B76;
+    --ink-faint:#93A3AC;
+    --primary:#146B7A;
+    --primary-dark:#0C4854;
+    --primary-tint:#E4F0EF;
+    --accent:#E1552E;
+    --gold:#C79A3E;
+    --line:#E1E8E6;
+    --danger:#C7402E;
+    --radius-lg:20px;
+    --radius-md:14px;
+    --radius-sm:10px;
+    --shadow-card:0 1px 2px rgba(14,34,51,0.04), 0 6px 16px rgba(14,34,51,0.06);
+    --shadow-pop:0 10px 30px rgba(14,34,51,0.16);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  :root[data-theme="dark"]{
+    --bg:#0F1A1F;
+    --surface:#17242B;
+    --ink:#EAF1F0;
+    --ink-soft:#9FB3B8;
+    --ink-faint:#5E7278;
+    --primary:#2E93A6;
+    --primary-dark:#0A2126;
+    --primary-tint:#1B3238;
+    --accent:#F0693F;
+    --gold:#D9AC55;
+    --line:#243740;
+    --danger:#E96A57;
+    --shadow-card:0 1px 2px rgba(0,0,0,0.3), 0 6px 16px rgba(0,0,0,0.35);
+    --shadow-pop:0 10px 30px rgba(0,0,0,0.5);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:#dfe6e4;
+    font-family:'Manrope',system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    transition:background .2s;
+  }
+  :root[data-theme="dark"] body{background:#05090b;}
+  #frame{
+    max-width:480px;
+    margin:0 auto;
+    height:100vh;
+    height:100dvh;
+    background:var(--bg);
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 0 40px rgba(0,0,0,0.12);
+    overflow:hidden;
+  }
+  h1,h2,h3,.brand,.price,.tabbar button .tlabel{font-family:'Space Grotesk',sans-serif;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    padding:calc(14px + var(--safe-top)) 16px 10px;
+    background:linear-gradient(160deg,#123C46 0%,var(--primary-dark) 55%,#0A3038 100%);
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    position:relative;
+    z-index:2;
+  }
+  .brand{
+    font-size:21px;
+    font-weight:700;
+    letter-spacing:-0.02em;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .brand .flagbar{
+    display:inline-flex;
+    flex-direction:column;
+    width:5px;
+    height:16px;
+    border-radius:2px;
+    overflow:hidden;
+  }
+  .brand .flagbar span{flex:1;}
+  .brand .flagbar span:nth-child(1){background:var(--accent);}
+  .brand .flagbar span:nth-child(2){background:var(--gold);}
+  .city-btn{
+    background:rgba(255,255,255,0.12);
+    border:1px solid rgba(255,255,255,0.2);
+    color:#fff;
+    padding:7px 12px;
+    border-radius:999px;
+    font-size:13px;
+    font-weight:600;
+    display:flex;
+    align-items:center;
+    gap:5px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .search-wrap{
+    background:linear-gradient(160deg,#123C46 0%,var(--primary-dark) 55%,#0A3038 100%);
+    padding:0 16px 16px;
+    position:relative;
+    z-index:2;
+  }
+  .search-row{
+    background:rgba(255,255,255,0.14);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:12px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 12px;
+    transition:background .15s;
+  }
+  .search-row:focus-within{background:rgba(255,255,255,0.2);}
+  .search-row svg{flex:none;opacity:0.85;}
+  .search-row input{
+    background:transparent;
+    border:none;
+    outline:none;
+    color:#fff;
+    font-size:14px;
+    width:100%;
+    font-family:'Manrope',sans-serif;
+  }
+  .search-row input::placeholder{color:rgba(255,255,255,0.65);}
+  .filter-icon-btn{
+    flex:none;
+    position:relative;
+    width:32px;height:32px;border-radius:9px;
+    background:rgba(255,255,255,0.16);
+    border:none;color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    padding:0;
+  }
+  .filter-icon-btn.active{background:var(--accent);}
+  .filter-dot{
+    position:absolute;top:-2px;right:-2px;
+    width:9px;height:9px;border-radius:50%;
+    background:var(--accent);
+    border:2px solid var(--primary-dark);
+  }
+
+  /* ---------- Screens ---------- */
+  #screens{flex:1;min-height:0;overflow-y:auto;padding-bottom:90px;-webkit-overflow-scrolling:touch;}
+  .screen{display:none;padding:14px 16px 6px;animation:fadein .18s ease;}
+  .screen.active{display:block;}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  .section-title{
+    font-size:13px;
+    font-weight:700;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    margin:4px 0 10px;
+  }
+
+  /* chips */
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:4px;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:none;
+    background:var(--surface);
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    padding:8px 14px;
+    border-radius:999px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+    transition:transform .12s, box-shadow .12s;
+  }
+  .chip:active{transform:scale(0.96);}
+  .chip.active{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 4px 10px rgba(20,107,122,0.28);}
+  .filter-chip{background:var(--surface);border:1.5px solid var(--primary);color:var(--primary);display:flex;align-items:center;}
+  .filter-chip.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  /* grid of listing cards */
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  .card{
+    background:var(--surface);
+    border-radius:var(--radius-md);
+    overflow:hidden;
+    border:1px solid var(--line);
+    box-shadow:var(--shadow-card);
+    cursor:pointer;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    transition:transform .12s, box-shadow .12s;
+  }
+  .card:active{transform:scale(0.98);box-shadow:0 1px 2px rgba(14,34,51,0.06);}
+  .card .thumb{
+    aspect-ratio:1/0.85;
+    background:linear-gradient(135deg,#dfeceb,#c9e0de);
+    display:flex;align-items:center;justify-content:center;
+    font-size:30px;
+    position:relative;
+  }
+  .fav-btn{
+    position:absolute;top:8px;right:8px;
+    width:30px;height:30px;border-radius:50%;
+    background:rgba(14,34,51,0.45);
+    backdrop-filter:blur(2px);
+    border:none;color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    transition:transform .12s;
+  }
+  .fav-btn:active{transform:scale(0.85);}
+  .fav-btn.active{color:var(--accent);}
+  .fav-btn svg{width:16px;height:16px;}
+  .card .body{padding:9px 10px 11px;display:flex;flex-direction:column;gap:4px;}
+  .price-tag{
+    align-self:flex-start;
+    background:linear-gradient(135deg,#1B7C8D,var(--primary));
+    color:#fff;
+    font-weight:700;
+    font-size:14px;
+    padding:5px 10px 5px 14px;
+    clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 50%);
+    position:relative;
+  }
+  .price-tag::before{
+    content:'';
+    position:absolute;
+    left:4px;top:50%;
+    width:3px;height:3px;
+    background:rgba(255,255,255,0.8);
+    border-radius:50%;
+    transform:translateY(-50%);
+  }
+  .card .title{font-size:13.5px;font-weight:600;line-height:1.3;color:var(--ink);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .card .meta{font-size:11.5px;color:var(--ink-faint);display:flex;justify-content:space-between;}
+  .own-badge{
+    position:absolute;top:8px;left:8px;
+    background:var(--gold);color:#fff;font-size:10px;font-weight:700;
+    padding:3px 7px;border-radius:6px;letter-spacing:.02em;
+  }
+
+  .empty-state{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--ink-soft);
+  }
+  .empty-state .glyph{
+    font-size:28px;margin:0 auto 14px;
+    width:64px;height:64px;border-radius:50%;
+    background:var(--primary-tint);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .empty-state h3{margin:0 0 6px;font-size:16px;color:var(--ink);}
+  .empty-state p{margin:0;font-size:13px;line-height:1.5;}
+
+  /* categories screen */
+  .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .cat-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius-md);
+    box-shadow:var(--shadow-card);
+    padding:16px 14px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    cursor:pointer;
+    transition:transform .12s;
+  }
+  .cat-card:active{transform:scale(0.97);}
+  .cat-card .icon-wrap{
+    width:38px;height:38px;border-radius:10px;
+    background:linear-gradient(135deg,var(--primary-tint),#d3e9e7);
+    color:var(--primary);
+    display:flex;align-items:center;justify-content:center;
+    font-size:18px;
+  }
+  .cat-card .icon-wrap svg{width:20px;height:20px;}
+  .cat-realty .icon-wrap{background:linear-gradient(135deg,#DCEBF0,#B9D9E3);color:#146B7A;}
+  .cat-auto .icon-wrap{background:linear-gradient(135deg,#DCE4F7,#BFD0F2);color:#3855B3;}
+  .cat-job .icon-wrap{background:linear-gradient(135deg,#E9DEF7,#D6C2EF);color:#6B3FA0;}
+  .cat-service .icon-wrap{background:linear-gradient(135deg,#FCE7D6,#F8D0AC);color:#B15C1E;}
+  .cat-electro .icon-wrap{background:linear-gradient(135deg,#D6F1F5,#AEE3EA);color:#177A8C;}
+  .cat-home .icon-wrap{background:linear-gradient(135deg,#DEF0DE,#BEE3BE);color:#2E7D32;}
+  .cat-clothes .icon-wrap{background:linear-gradient(135deg,#FBDEE9,#F5BDD4);color:#B0356E;}
+  .cat-other .icon-wrap{background:linear-gradient(135deg,#E7E9EA,#D4D8DA);color:#5B6B76;}
+  :root[data-theme="dark"] .cat-realty .icon-wrap{background:linear-gradient(135deg,#173840,#1E4550);color:#6FC7DA;}
+  :root[data-theme="dark"] .cat-auto .icon-wrap{background:linear-gradient(135deg,#1D2740,#26325A);color:#9AB1F0;}
+  :root[data-theme="dark"] .cat-job .icon-wrap{background:linear-gradient(135deg,#2B2140,#3A2C57);color:#C4A4E8;}
+  :root[data-theme="dark"] .cat-service .icon-wrap{background:linear-gradient(135deg,#3A2A1A,#4D3721);color:#F0AF71;}
+  :root[data-theme="dark"] .cat-electro .icon-wrap{background:linear-gradient(135deg,#153538,#1C4649);color:#7FDCEA;}
+  :root[data-theme="dark"] .cat-home .icon-wrap{background:linear-gradient(135deg,#1B3320,#22432A);color:#87D492;}
+  :root[data-theme="dark"] .cat-clothes .icon-wrap{background:linear-gradient(135deg,#3A1E2A,#4D2739);color:#F0A4C8;}
+  :root[data-theme="dark"] .cat-other .icon-wrap{background:linear-gradient(135deg,#242E32,#303C41);color:#9FB3B8;}
+  .cat-card .name{font-weight:700;font-size:13.5px;}
+  .cat-card .count{font-size:11.5px;color:var(--ink-faint);}
+
+  /* forms */
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;}
+  .field input, .field select, .field textarea{
+    width:100%;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius-sm);
+    padding:11px 12px;
+    font-size:14px;
+    font-family:'Manrope',sans-serif;
+    color:var(--ink);
+    outline:none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--primary);}
+  .field textarea{resize:vertical;min-height:80px;}
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+  input[type="number"]{-moz-appearance:textfield;}
+  .input-prefix-wrap{position:relative;}
+  .input-prefix-wrap .prefix{
+    position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    color:var(--ink-faint);font-weight:700;font-size:14px;pointer-events:none;
+  }
+  .input-prefix-wrap input{padding-left:26px;}
+  .field-select-btn{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);
+    padding:11px 12px;font-size:14px;font-family:'Manrope',sans-serif;color:var(--ink);
+    cursor:pointer;text-align:left;transition:border-color .12s;
+  }
+  .field-select-btn:active{border-color:var(--primary);}
+  .field-select-btn .chev{color:var(--ink-faint);flex:none;}
+  .photo-drop{
+    border:1.5px dashed var(--line);
+    border-radius:var(--radius-md);
+    padding:22px 12px;
+    text-align:center;
+    color:var(--ink-faint);
+    font-size:13px;
+    margin-bottom:16px;
+    background:var(--surface);
+  }
+  .photo-drop svg{margin-bottom:6px;opacity:.6;}
+  .btn-primary{
+    width:100%;
+    background:linear-gradient(135deg,#EA6540,var(--accent));
+    color:#fff;
+    border:none;
+    border-radius:var(--radius-sm);
+    padding:14px;
+    font-size:15px;
+    font-weight:700;
+    font-family:'Space Grotesk',sans-serif;
+    cursor:pointer;
+    letter-spacing:0.01em;
+    box-shadow:0 6px 16px rgba(225,85,46,0.28);
+    transition:transform .12s, box-shadow .12s;
+  }
+  .btn-primary:active{transform:scale(0.99);box-shadow:0 2px 6px rgba(225,85,46,0.28);}
+  .btn-secondary{
+    width:100%;
+    background:transparent;
+    color:var(--primary);
+    border:1.5px solid var(--primary);
+    border-radius:var(--radius-sm);
+    padding:12px;
+    font-size:14px;
+    font-weight:700;
+    font-family:'Space Grotesk',sans-serif;
+    cursor:pointer;
+    margin-top:10px;
+    transition:transform .12s, background .12s;
+  }
+  .btn-secondary:active{transform:scale(0.98);background:var(--primary-tint);}
+
+  /* detail screen */
+  .detail-hero{
+    aspect-ratio:1/0.8;
+    border-radius:var(--radius-lg);
+    background:linear-gradient(135deg,#dfeceb,#c9e0de);
+    display:flex;align-items:center;justify-content:center;
+    font-size:56px;
+    margin-bottom:14px;
+  }
+  .back-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .back-btn{
+    width:34px;height:34px;border-radius:50%;
+    background:var(--surface);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    flex:none;
+  }
+  .detail-price{font-size:24px;font-weight:700;color:var(--primary);margin:4px 0 2px;}
+  .detail-title{font-size:17px;font-weight:700;margin:0 0 8px;line-height:1.3;}
+  .detail-meta{display:flex;gap:14px;font-size:12.5px;color:var(--ink-soft);margin-bottom:16px;}
+  .detail-meta span{display:inline-flex;align-items:center;gap:4px;}
+  .detail-meta svg{flex:none;opacity:.75;}
+  .detail-desc{font-size:14px;line-height:1.6;color:var(--ink);margin-bottom:20px;}
+  .seller-card{
+    display:flex;align-items:center;gap:10px;
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius-md);padding:12px;margin-bottom:16px;
+  }
+  .seller-avatar{
+    width:42px;height:42px;border-radius:50%;
+    background:var(--primary-tint);color:var(--primary);
+    display:flex;align-items:center;justify-content:center;font-weight:700;
+    flex:none;
+  }
+  .seller-name{font-weight:700;font-size:13.5px;}
+  .seller-sub{font-size:11.5px;color:var(--ink-faint);}
+
+  /* profile */
+  .profile-head{
+    display:flex;align-items:center;gap:12px;
+    background:linear-gradient(135deg,var(--primary-tint),var(--surface) 70%);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow-card);
+    border-radius:var(--radius-md);padding:16px;margin-bottom:16px;
+  }
+  .profile-avatar{
+    width:52px;height:52px;border-radius:50%;
+    background:linear-gradient(135deg,#1B7C8D,var(--primary-dark));
+    color:#fff;
+    box-shadow:0 4px 10px rgba(20,107,122,0.35);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;
+    flex:none;
+  }
+  .admin-badge{
+    display:inline-flex;align-items:center;gap:4px;
+    background:var(--gold);color:#fff;font-size:10px;font-weight:700;
+    padding:2px 8px;border-radius:999px;margin-left:6px;letter-spacing:.02em;
+    vertical-align:middle;
+  }
+  .stat-row{display:flex;gap:10px;margin-bottom:18px;}
+  .stat-box{
+    flex:1;background:var(--surface);border:1px solid var(--line);
+    box-shadow:var(--shadow-card);
+    border-radius:var(--radius-md);padding:12px;text-align:center;
+  }
+  .stat-box b{display:block;font-size:18px;font-family:'Space Grotesk',sans-serif;color:var(--primary);}
+  .stat-box span{font-size:11px;color:var(--ink-soft);}
+  .mylisting-row{
+    display:flex;gap:10px;align-items:center;
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius-md);padding:10px;margin-bottom:10px;
+  }
+  .mylisting-row .thumb-sm{
+    width:48px;height:48px;border-radius:8px;flex:none;
+    background:linear-gradient(135deg,#dfeceb,#c9e0de);
+    display:flex;align-items:center;justify-content:center;font-size:20px;
+  }
+  .mylisting-row .info{flex:1;min-width:0;}
+  .mylisting-row .info .t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mylisting-row .info .p{font-size:12px;color:var(--primary);font-weight:700;}
+  .del-btn{background:none;border:none;color:var(--ink-faint);cursor:pointer;padding:6px;}
+
+  /* modal / city sheet */
+  .sheet-overlay{
+    position:absolute;inset:0;background:rgba(14,34,51,0.45);
+    display:none;align-items:flex-end;z-index:40;
+  }
+  .sheet-overlay.open{display:flex;}
+  .sheet{
+    background:var(--surface);
+    width:100%;
+    border-radius:20px 20px 0 0;
+    padding:18px 16px calc(20px + var(--safe-bottom));
+    max-height:70vh;
+    overflow-y:auto;
+    box-shadow:var(--shadow-pop);
+    animation:sheetup .2s ease;
+  }
+  @keyframes sheetup{from{transform:translateY(30px);opacity:0;}to{transform:none;opacity:1;}}
+  .sheet-handle{width:36px;height:4px;background:var(--line);border-radius:2px;margin:0 auto 14px;}
+  .sheet h3{margin:0 0 12px;font-size:15px;}
+  .city-option{
+    padding:12px 6px;font-size:14.5px;font-weight:600;
+    border-bottom:1px solid var(--line);cursor:pointer;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .city-option:last-child{border-bottom:none;}
+  .city-option.active{color:var(--primary);}
+  .cat-option{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer;}
+  .cat-option:last-child{border-bottom:none;}
+  .cat-option .icon-wrap{border-radius:8px;flex:none;}
+  .cat-option .nm{flex:1;font-size:14.5px;font-weight:600;}
+  .cat-option.active .nm{color:var(--primary);}
+  .cat-option .check{color:var(--primary);flex:none;}
+
+  /* tabbar */
+  .tabbar{
+    position:absolute;bottom:0;left:0;right:0;
+    background:var(--surface);
+    border-top:1px solid var(--line);
+    box-shadow:0 -6px 20px rgba(14,34,51,0.06);
+    display:flex;
+    padding:8px 6px calc(8px + var(--safe-bottom));
+    z-index:30;
+  }
+  .tabbar button{
+    flex:1;background:none;border:none;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    color:var(--ink-faint);
+    padding:4px 0;
+  }
+  .tabbar button svg{width:21px;height:21px;}
+  .tabbar button .tlabel{font-size:10px;font-weight:600;}
+  .tabbar button.active{color:var(--primary);}
+  .tabbar .add-btn-wrap{margin-top:-22px;}
+  .tabbar .add-btn{
+    background:var(--accent);
+    color:#fff;
+    width:46px;height:46px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(225,85,46,0.4);
+  }
+  .tabbar .add-btn svg{width:22px;height:22px;}
+  .tabbar .add-btn .tlabel{display:none;}
+
+  /* admin panel */
+  .admin-entry-btn{
+    width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
+    background:linear-gradient(135deg,#2A3F4A,var(--ink));
+    color:#fff;border:none;border-radius:var(--radius-sm);
+    padding:13px;font-size:14px;font-weight:700;font-family:'Space Grotesk',sans-serif;
+    cursor:pointer;margin-bottom:16px;
+    box-shadow:0 6px 16px rgba(14,34,51,0.22);
+  }
+  .admin-entry-btn:active{transform:scale(0.99);}
+  .admin-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+  .admin-stat{
+    background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-card);
+    border-radius:var(--radius-md);padding:14px;
+  }
+  .admin-stat b{display:block;font-size:22px;font-family:'Space Grotesk',sans-serif;color:var(--primary);}
+  .admin-stat span{font-size:11.5px;color:var(--ink-soft);}
+  .admin-search{
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:12px;
+  }
+  .admin-search svg{flex:none;opacity:.5;}
+  .admin-search input{border:none;outline:none;background:transparent;width:100%;font-size:14px;font-family:'Manrope',sans-serif;color:var(--ink);}
+  .admin-row{
+    display:flex;gap:10px;align-items:flex-start;
+    background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-card);
+    border-radius:var(--radius-md);padding:12px;margin-bottom:10px;
+  }
+  .admin-row .thumb-sm{
+    width:42px;height:42px;border-radius:8px;flex:none;
+    background:linear-gradient(135deg,#dfeceb,#c9e0de);
+    display:flex;align-items:center;justify-content:center;font-size:18px;
+  }
+  .admin-row .info{flex:1;min-width:0;}
+  .admin-row .info .t{font-size:13.5px;font-weight:700;line-height:1.35;}
+  .admin-row .info .sub{font-size:11.5px;color:var(--ink-soft);margin-top:2px;line-height:1.5;}
+  .admin-row .info .sub b{color:var(--ink);font-weight:700;}
+  .admin-row .info .txt{font-size:12.5px;color:var(--ink);margin-top:6px;line-height:1.5;}
+  .admin-del-btn{
+    flex:none;background:none;border:none;color:var(--ink-faint);cursor:pointer;padding:6px;
+    transition:color .12s;
+  }
+  .admin-del-btn:hover, .admin-del-btn:active{color:var(--danger);}
+  .admin-userrow{
+    display:flex;align-items:center;gap:10px;
+    background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-card);
+    border-radius:var(--radius-md);padding:11px 12px;margin-bottom:9px;
+  }
+  .admin-userrow .av{
+    width:36px;height:36px;border-radius:50%;flex:none;
+    background:var(--primary-tint);color:var(--primary);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;
+  }
+  .admin-userrow .info{flex:1;min-width:0;}
+  .admin-userrow .info .t{font-size:13px;font-weight:700;}
+  .admin-userrow .info .sub{font-size:11.5px;color:var(--ink-faint);}
+  .admin-userrow .count{font-size:12px;font-weight:700;color:var(--primary);white-space:nowrap;}
+
+  /* photo upload strip */
+  .photo-strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:2px;scrollbar-width:none;}
+  .photo-strip::-webkit-scrollbar{display:none;}
+  .photo-thumb{
+    position:relative;flex:none;width:84px;height:84px;border-radius:var(--radius-sm);
+    overflow:hidden;background:var(--line);
+  }
+  .photo-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .photo-thumb .rm-btn{
+    position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+    background:rgba(14,34,51,0.6);border:none;color:#fff;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;padding:0;
+  }
+  .photo-thumb .spin-overlay{
+    position:absolute;inset:0;background:rgba(14,34,51,0.4);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .spin{
+    width:20px;height:20px;border-radius:50%;
+    border:2.5px solid rgba(255,255,255,0.4);border-top-color:#fff;
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .photo-add-tile{
+    flex:none;width:84px;height:84px;border-radius:var(--radius-sm);
+    border:1.5px dashed var(--line);background:var(--surface);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    color:var(--ink-faint);font-size:10.5px;font-weight:600;cursor:pointer;padding:0;
+  }
+  .photo-add-tile svg{opacity:.7;}
+
+  /* detail gallery */
+  .detail-gallery{position:relative;margin-bottom:14px;}
+  .gallery-track{
+    display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:var(--radius-lg);
+    scrollbar-width:none;
+  }
+  .gallery-track::-webkit-scrollbar{display:none;}
+  .gallery-track .slide{
+    flex:none;width:100%;aspect-ratio:1/0.8;scroll-snap-align:start;
+    background:linear-gradient(135deg,#dfeceb,#c9e0de);
+    display:flex;align-items:center;justify-content:center;font-size:56px;
+  }
+  .gallery-track .slide img{width:100%;height:100%;object-fit:cover;display:block;}
+  .gallery-dots{
+    position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+    display:flex;gap:5px;
+  }
+  .gallery-dots span{
+    width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.55);
+    transition:background .15s, width .15s;
+  }
+  .gallery-dots span.active{background:#fff;width:16px;border-radius:3px;}
+
+  /* card thumb photo */
+  .card .thumb img, .mylisting-row .thumb-sm img, .admin-row .thumb-sm img{
+    width:100%;height:100%;object-fit:cover;display:block;
+  }
+  .card .thumb img{position:absolute;inset:0;}
+
+  /* ban overlay */
+  .ban-overlay{
+    position:absolute;inset:0;background:var(--bg);z-index:999;
+    display:flex;align-items:center;justify-content:center;padding:30px;
+  }
+  .ban-card{text-align:center;max-width:300px;}
+  .ban-card .glyph{font-size:44px;margin-bottom:14px;}
+  .ban-card h3{margin:0 0 8px;font-size:18px;}
+  .ban-card p{margin:0;font-size:13.5px;color:var(--ink-soft);line-height:1.6;}
+
+  /* settings */
+  .settings-section{margin-bottom:22px;}
+  .theme-toggle-row{display:flex;gap:10px;}
+  .theme-opt{
+    flex:1;border:1.5px solid var(--line);border-radius:var(--radius-md);
+    padding:14px 10px;text-align:center;cursor:pointer;background:var(--surface);
+  }
+  .theme-opt.active{border-color:var(--primary);background:var(--primary-tint);}
+  .theme-opt .swatch{width:100%;height:36px;border-radius:8px;margin-bottom:8px;border:1px solid var(--line);}
+  .theme-opt span{font-size:12.5px;font-weight:600;}
+
+  /* ad banner */
+  .ad-banner{position:relative;border-radius:var(--radius-md);overflow:hidden;margin-bottom:14px;cursor:pointer;box-shadow:var(--shadow-card);border:1px solid var(--line);}
+  .ad-banner img{width:100%;display:block;aspect-ratio:16/6;object-fit:cover;}
+  .ad-tag{position:absolute;bottom:6px;right:8px;background:rgba(14,34,51,0.6);color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:6px;letter-spacing:.05em;text-transform:uppercase;}
+
+  /* skeleton loading */
+  .skeleton-card{background:var(--surface);border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--line);}
+  .skeleton-card .sk-thumb{aspect-ratio:1/0.85;background:var(--line);}
+  .skeleton-card .sk-line{height:10px;background:var(--line);border-radius:4px;margin:10px;}
+  .skeleton-card .sk-line.short{width:55%;}
+  .skeleton-shimmer{position:relative;overflow:hidden;}
+  .skeleton-shimmer::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.35),transparent);transform:translateX(-100%);animation:shimmer 1.3s infinite;}
+  :root[data-theme="dark"] .skeleton-shimmer::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,0.07),transparent);}
+  @keyframes shimmer{100%{transform:translateX(100%);}}
+  .feed-loader{display:flex;justify-content:center;padding:18px 0;color:var(--ink-faint);font-size:12.5px;}
+
+  /* similar listings */
+  .similar-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+  /* top seller badge */
+  .top-seller-badge{
+    display:inline-flex;align-items:center;gap:3px;
+    background:linear-gradient(135deg,#F0B94D,var(--gold));color:#fff;
+    font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:6px;
+    vertical-align:middle;letter-spacing:.02em;white-space:nowrap;
+  }
+
+  /* detail action buttons */
+  .detail-icon-row{display:flex;gap:8px;margin-bottom:10px;}
+  .detail-icon-btn{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);
+    padding:11px;font-size:12.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;
+    font-family:'Manrope',sans-serif;transition:transform .12s, background .12s;
+  }
+  .detail-icon-btn:active{transform:scale(0.97);background:var(--primary-tint);}
+  .detail-icon-btn.danger{color:var(--danger);border-color:var(--danger);}
+  .detail-icon-btn.danger:active{background:rgba(199,64,46,0.1);}
+  .views-count{display:inline-flex;align-items:center;gap:3px;}
+
+  /* report reason list */
+  .reason-option{
+    padding:12px 6px;font-size:14px;font-weight:600;
+    border-bottom:1px solid var(--line);cursor:pointer;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .reason-option:last-child{border-bottom:none;}
+  .reason-option.active{color:var(--danger);}
+
+  .toast{
+    position:absolute;bottom:100px;left:50%;
+    transform:translateX(-50%);
+    background:var(--ink);color:#fff;
+    padding:10px 18px;border-radius:999px;
+    font-size:13px;font-weight:600;
+    opacity:0;pointer-events:none;
+    transition:opacity .2s, transform .2s;
+    z-index:50;
+    white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+</style>
+</head>
+<body>
+<div id="frame">
+
+  <div class="topbar">
+    <div class="brand"><span class="flagbar"><span></span><span></span></span>kupi<span style="color:var(--accent)">.</span>me</div>
+    <button class="city-btn" id="cityBtn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+      <span id="cityLabel">Вся Черногория</span>
+    </button>
+  </div>
+  <div class="search-wrap" id="searchWrap">
+    <div class="search-row">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="searchInput" data-i18n-ph="searchPh" placeholder="Найти велосипед, квартиру, работу…">
+      <button class="filter-icon-btn" id="clearSearch" type="button" aria-label="Очистить" style="display:none">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <button class="filter-icon-btn" id="openFilters" type="button" aria-label="Фильтры">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        <span class="filter-dot" id="filterDot" style="display:none"></span>
+      </button>
+    </div>
+  </div>
+
+  <main id="screens">
+
+    <!-- FEED -->
+    <section class="screen active" id="screen-feed">
+      <div class="ad-banner" id="adBanner" style="display:none">
+        <img id="adBannerImg" alt="">
+        <span class="ad-tag" data-i18n="adTag">Реклама</span>
+      </div>
+      <div class="chips" id="catChips"></div>
+      <div class="grid" id="feedGrid"></div>
+      <div class="feed-loader" id="feedLoader" style="display:none" data-i18n="loadingMore">Загрузка…</div>
+      <div class="empty-state" id="feedEmpty" style="display:none">
+        <div class="glyph">🔍</div>
+        <h3 data-i18n="feedEmptyH">Ничего не найдено</h3>
+        <p data-i18n="feedEmptyP">Попробуйте другой город, категорию<br>или измените запрос поиска.</p>
+      </div>
+    </section>
+
+    <!-- CATEGORIES -->
+    <section class="screen" id="screen-categories">
+      <div class="section-title" data-i18n="categoriesTitle">Категории</div>
+      <div class="cat-grid" id="catGrid"></div>
+    </section>
+
+    <!-- ADD -->
+    <section class="screen" id="screen-add">
+      <div class="section-title" data-i18n="addTitle">Новое объявление</div>
+      <div class="field">
+        <label data-i18n="fieldPhotos">Фото (до 6 шт.)</label>
+        <div class="photo-strip" id="photoStrip"></div>
+        <input type="file" id="photoInput" accept="image/*" multiple style="display:none">
+      </div>
+      <div class="field">
+        <label data-i18n="fieldTitle">Заголовок</label>
+        <input id="f-title" data-i18n-ph="fieldTitlePh" placeholder="Например: Renault Clio 2016">
+      </div>
+      <div class="field">
+        <label data-i18n="fieldCat">Категория</label>
+        <button type="button" class="field-select-btn" id="f-cat-btn">
+          <span id="f-cat-label">—</span>
+          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="field">
+        <label data-i18n="fieldPrice">Цена, €</label>
+        <div class="input-prefix-wrap"><span class="prefix">€</span><input id="f-price" type="number" min="0" placeholder="0"></div>
+      </div>
+      <div class="field">
+        <label data-i18n="fieldCity">Город</label>
+        <button type="button" class="field-select-btn" id="f-city-btn">
+          <span id="f-city-label">—</span>
+          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="field">
+        <label data-i18n="fieldDesc">Описание</label>
+        <textarea id="f-desc" data-i18n-ph="fieldDescPh" placeholder="Опишите состояние, детали, условия встречи…"></textarea>
+      </div>
+      <button class="btn-primary" id="submitAdd" data-i18n="submitAdd">Опубликовать объявление</button>
+    </section>
+
+    <!-- FAVORITES -->
+    <section class="screen" id="screen-fav">
+      <div class="section-title" data-i18n="favTitle">Избранное</div>
+      <div class="grid" id="favGrid"></div>
+      <div class="empty-state" id="favEmpty" style="display:none">
+        <div class="glyph">♡</div>
+        <h3 data-i18n="favEmptyH">Пока пусто</h3>
+        <p data-i18n="favEmptyP">Нажмите на сердечко на карточке,<br>чтобы сохранить объявление сюда.</p>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section class="screen" id="screen-profile">
+      <div class="profile-head">
+        <div class="profile-avatar" id="profAvatar">?</div>
+        <div>
+          <div style="font-weight:700;font-size:15px" id="profName">Гость</div>
+          <div style="font-size:12px;color:var(--ink-soft)" id="profSub">Пользователь Telegram</div>
+        </div>
+      </div>
+      <button class="admin-entry-btn" id="settingsEntryBtn" style="background:linear-gradient(135deg,#1B7C8D,var(--primary-dark))">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span data-i18n="settingsEntry">Настройки</span>
+      </button>
+      <button class="admin-entry-btn" id="adminEntryBtn" style="display:none">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>
+        <span data-i18n="adminEntry">Админ-панель</span>
+      </button>
+      <div class="stat-row">
+        <div class="stat-box"><b id="statCount">0</b><span data-i18n="statListings">Объявлений</span></div>
+        <div class="stat-box"><b id="statFav">0</b><span data-i18n="statFav">В избранном</span></div>
+      </div>
+
+      <div id="requestsSection" style="display:none">
+        <div class="section-title" data-i18n="requestsTitle">Заявки на подтверждение покупки</div>
+        <div id="requestsList" style="margin-bottom:6px"></div>
+      </div>
+
+      <div class="section-title" data-i18n="myListingsTitle">Мои объявления</div>
+      <div id="myListingsList"></div>
+      <div class="empty-state" id="myEmpty" style="display:none">
+        <div class="glyph">📋</div>
+        <h3 data-i18n="myEmptyH">Вы ещё ничего не публиковали</h3>
+        <p data-i18n="myEmptyP">Нажмите «+» внизу, чтобы разместить<br>первое объявление.</p>
+      </div>
+    </section>
+
+    <!-- DETAIL -->
+    <section class="screen" id="screen-detail">
+      <div class="back-row">
+        <button class="back-btn" id="backBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="detail-gallery" id="detailGallery">
+        <div class="gallery-track" id="galleryTrack"></div>
+        <div class="gallery-dots" id="galleryDots"></div>
+      </div>
+      <div class="price-tag" style="font-size:16px;margin-bottom:8px" id="detailPrice">€0</div>
+      <div class="detail-title" id="detailTitle">—</div>
+      <div class="detail-meta">
+        <span id="detailCity">—</span><span id="detailTime">—</span><span class="views-count" id="detailViews">0</span>
+      </div>
+      <div class="detail-desc" id="detailDesc">—</div>
+      <div class="seller-card">
+        <div class="seller-avatar" id="sellerAvatar">A</div>
+        <div>
+          <div class="seller-name" id="sellerName">Продавец<span class="top-seller-badge" id="topSellerBadge" style="display:none">⭐ <span data-i18n="topSeller">Топ продавец</span></span></div>
+          <div class="seller-sub" id="sellerRatingRow">Отвечает в течение дня</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="contactBtn" data-i18n="contactBtn">Написать продавцу</button>
+      <div class="detail-icon-row">
+        <button class="detail-icon-btn" id="editListingBtn" style="display:none">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          <span data-i18n="editBtn">Редактировать</span>
+        </button>
+        <button class="detail-icon-btn" id="shareBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-3.8M8.6 13.4l6.8 3.8"/></svg>
+          <span data-i18n="shareBtn">Поделиться</span>
+        </button>
+        <button class="detail-icon-btn danger" id="reportBtn" style="display:none">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V4a1 1 0 0 1 1-1c3 0 4.5 1.5 7.5 1.5S17 3 20 3v11c-3 0-4.5 1.5-7.5 1.5S8 14 5 14"/></svg>
+          <span data-i18n="reportBtn">Пожаловаться</span>
+        </button>
+      </div>
+      <button class="btn-secondary" id="detailDelBtn" data-i18n="deleteListingBtn" style="display:none;color:var(--danger);border-color:var(--danger)">Удалить объявление</button>
+
+      <div id="dealBlock" style="margin-top:18px">
+        <div class="section-title" id="dealBlockTitle">Статус сделки</div>
+        <div id="dealStatusCard" class="seller-card" style="align-items:flex-start"></div>
+        <div id="dealRequestsList"></div>
+      </div>
+
+      <div id="reviewsBlock" style="margin-top:22px">
+        <div class="section-title" data-i18n="reviewsTitle">Отзывы о продавце</div>
+        <div id="reviewsList"></div>
+        <div id="reviewsEmpty" class="empty-state" style="display:none;padding:24px 10px">
+          <div class="glyph">💬</div>
+          <p data-i18n="reviewsEmptyP">Пока нет отзывов об этом продавце.</p>
+        </div>
+        <div id="reviewLocked" class="empty-state" style="display:none;padding:20px 10px">
+          <div class="glyph">🔒</div>
+          <p data-i18n="reviewLockedP">Оставить отзыв можно только после подтверждения покупки обеими сторонами.</p>
+        </div>
+        <button class="btn-secondary" id="addReviewBtn" data-i18n="addReviewBtn" style="display:none">Оставить отзыв</button>
+        <div id="reviewForm" style="display:none;margin-top:12px">
+          <div class="field">
+            <label data-i18n="yourRating">Ваша оценка</label>
+            <div id="starPicker" style="display:flex;gap:6px;padding:4px 0"></div>
+          </div>
+          <div class="field">
+            <label data-i18n="fieldComment">Комментарий</label>
+            <textarea id="reviewText" data-i18n-ph="reviewTextPh" placeholder="Расскажите о сделке с этим продавцом…"></textarea>
+          </div>
+          <button class="btn-primary" id="submitReview" data-i18n="submitReview">Отправить отзыв</button>
+        </div>
+      </div>
+
+      <div id="similarBlock" style="margin-top:22px;display:none">
+        <div class="section-title" data-i18n="similarTitle">Похожие объявления</div>
+        <div class="grid similar-grid" id="similarGrid"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section class="screen" id="screen-admin">
+      <div class="back-row">
+        <button class="back-btn" id="adminBackBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div style="font-weight:700;font-size:16px" data-i18n="adminTitle">Админ-панель</div>
+      </div>
+
+      <div class="admin-stats-grid">
+        <div class="admin-stat"><b id="admStatListings">0</b><span data-i18n="admStatListings">Объявлений</span></div>
+        <div class="admin-stat"><b id="admStatUsers">0</b><span data-i18n="admStatUsers">Пользователей</span></div>
+        <div class="admin-stat"><b id="admStatReviews">0</b><span data-i18n="admStatReviews">Отзывов</span></div>
+        <div class="admin-stat"><b id="admStatPending">0</b><span data-i18n="admStatPending">Сделок ждут подтверждения</span></div>
+        <div class="admin-stat"><b id="admStatReports">0</b><span data-i18n="admStatReports">Жалоб</span></div>
+      </div>
+
+      <div class="chips" id="adminTabs">
+        <div class="chip active" data-admtab="listings" data-i18n="admTabListings">Объявления</div>
+        <div class="chip" data-admtab="reviews" data-i18n="admTabReviews">Отзывы</div>
+        <div class="chip" data-admtab="users" data-i18n="admTabUsers">Пользователи</div>
+        <div class="chip" data-admtab="banned" data-i18n="admTabBanned">Заблокированные</div>
+        <div class="chip" data-admtab="reports" data-i18n="admTabReports">Жалобы</div>
+        <div class="chip" data-admtab="ads" data-i18n="admTabAds">Реклама</div>
+        <div class="chip" data-admtab="cats" data-i18n="admTabCats">Категории</div>
+      </div>
+
+      <div id="adminPane-listings">
+        <div class="admin-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="adminListingSearch" data-i18n-ph="admSearchPh" placeholder="Поиск по объявлениям…">
+        </div>
+        <div id="adminListingsList"></div>
+        <div class="empty-state" id="adminListingsEmpty" style="display:none">
+          <div class="glyph">📋</div>
+          <h3 data-i18n="admListingsEmptyH">Ничего не найдено</h3>
+          <p data-i18n="admListingsEmptyP">Объявлений пока нет или ни одно не подходит под поиск.</p>
+        </div>
+      </div>
+
+      <div id="adminPane-reviews" style="display:none">
+        <div id="adminReviewsList"></div>
+        <div class="empty-state" id="adminReviewsEmpty" style="display:none">
+          <div class="glyph">💬</div>
+          <h3 data-i18n="admReviewsEmptyH">Отзывов пока нет</h3>
+          <p data-i18n="admReviewsEmptyP">Здесь появятся все отзывы для модерации.</p>
+        </div>
+      </div>
+
+      <div id="adminPane-users" style="display:none">
+        <div id="adminUsersList"></div>
+        <div class="empty-state" id="adminUsersEmpty" style="display:none">
+          <div class="glyph">👤</div>
+          <h3 data-i18n="admUsersEmptyH">Пользователей пока нет</h3>
+          <p data-i18n="admUsersEmptyP">Здесь появятся все, кто открывал приложение.</p>
+        </div>
+      </div>
+
+      <div id="adminPane-banned" style="display:none">
+        <div id="adminBannedList"></div>
+        <div class="empty-state" id="adminBannedEmpty" style="display:none">
+          <div class="glyph">🚫</div>
+          <h3 data-i18n="admBannedEmptyH">Заблокированных нет</h3>
+          <p data-i18n="admBannedEmptyP">Пользователи, заблокированные автомодерацией или вручную, появятся здесь.</p>
+        </div>
+      </div>
+
+      <div id="adminPane-reports" style="display:none">
+        <div id="adminReportsList"></div>
+        <div class="empty-state" id="adminReportsEmpty" style="display:none">
+          <div class="glyph">🚩</div>
+          <h3 data-i18n="admReportsEmptyH">Жалоб нет</h3>
+          <p data-i18n="admReportsEmptyP">Жалобы пользователей на объявления появятся здесь.</p>
+        </div>
+      </div>
+
+      <div id="adminPane-ads" style="display:none">
+        <div class="admin-row" style="flex-direction:column;align-items:stretch">
+          <div class="photo-strip" id="adPhotoStrip"></div>
+          <input type="file" id="adPhotoInput" accept="image/*" style="display:none">
+          <div class="field" style="margin:10px 0 0">
+            <label data-i18n="adLinkLabel">Ссылка при клике</label>
+            <input type="text" id="adLinkInput" data-i18n-ph="adLinkPh" placeholder="https://…">
+          </div>
+          <button class="btn-primary" id="adSubmitBtn" style="margin-top:12px" data-i18n="adAddBtn">Добавить баннер</button>
+        </div>
+        <div id="adminAdsList" style="margin-top:14px"></div>
+        <div class="empty-state" id="adminAdsEmpty" style="display:none">
+          <div class="glyph">📢</div>
+          <h3 data-i18n="admAdsEmptyH">Баннеров нет</h3>
+          <p data-i18n="admAdsEmptyP">Добавьте первый рекламный баннер выше.</p>
+        </div>
+      </div>
+
+      <div id="adminPane-cats" style="display:none">
+        <div class="admin-row" style="flex-direction:column;align-items:stretch">
+          <div class="field" style="margin-bottom:10px">
+            <label data-i18n="catIdLabel">Идентификатор (латиница)</label>
+            <input type="text" id="catIdInput" data-i18n-ph="catIdPh" placeholder="sport">
+          </div>
+          <div class="field" style="margin-bottom:10px">
+            <label data-i18n="catNameLabel">Название</label>
+            <input type="text" id="catNameInput" data-i18n-ph="catNamePh" placeholder="Спорт и отдых">
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label data-i18n="catIconLabel">Эмодзи-значок</label>
+            <input type="text" id="catIconInput" placeholder="⚽">
+          </div>
+          <button class="btn-primary" id="catSubmitBtn" style="margin-top:12px" data-i18n="catAddBtn">Добавить категорию</button>
+        </div>
+        <div id="adminCatsList" style="margin-top:14px"></div>
+        <div class="empty-state" id="adminCatsEmpty" style="display:none">
+          <div class="glyph">🗂️</div>
+          <h3 data-i18n="admCatsEmptyH">Своих категорий нет</h3>
+          <p data-i18n="admCatsEmptyP">Базовые 8 категорий менять нельзя, но можно добавить свои.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="screen" id="screen-settings">
+      <div class="back-row">
+        <button class="back-btn" id="settingsBackBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div style="font-weight:700;font-size:16px" data-i18n="settingsTitle">Настройки</div>
+      </div>
+
+      <div class="settings-section">
+        <div class="section-title" data-i18n="languageTitle">Язык</div>
+        <div id="langOptions"></div>
+      </div>
+
+      <div class="settings-section">
+        <div class="section-title" data-i18n="themeTitle">Тема</div>
+        <div class="theme-toggle-row">
+          <div class="theme-opt" id="themeLightOpt">
+            <div class="swatch" style="background:linear-gradient(135deg,#F3F6F5,#FFFFFF)"></div>
+            <span data-i18n="themeLight">Светлая</span>
+          </div>
+          <div class="theme-opt" id="themeDarkOpt">
+            <div class="swatch" style="background:linear-gradient(135deg,#0F1A1F,#17242B)"></div>
+            <span data-i18n="themeDark">Тёмная</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- CITY SHEET -->
+  <div class="sheet-overlay" id="citySheetOverlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3 data-i18n="chooseCityTitle">Выберите город</h3>
+      <div id="cityList"></div>
+    </div>
+  </div>
+
+  <!-- FORM CITY SHEET (выбор города при публикации/редактировании объявления) -->
+  <div class="sheet-overlay" id="formCitySheetOverlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3 data-i18n="chooseCityTitle">Выберите город</h3>
+      <div id="formCityList"></div>
+    </div>
+  </div>
+
+  <!-- FORM CATEGORY SHEET -->
+  <div class="sheet-overlay" id="formCatSheetOverlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3 data-i18n="fieldCat">Категория</h3>
+      <div id="formCatList"></div>
+    </div>
+  </div>
+
+  <!-- FILTER SHEET -->
+  <div class="sheet-overlay" id="filterSheetOverlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3 data-i18n="sortFilterTitle">Сортировка и цена</h3>
+      <div class="section-title" style="margin-top:0" data-i18n="sortLabel">Сортировать</div>
+      <div id="sortOptions"></div>
+      <div class="section-title" data-i18n="fieldPrice">Цена, €</div>
+      <div style="display:flex;gap:10px;margin-bottom:6px">
+        <div class="input-prefix-wrap" style="width:50%"><span class="prefix">€</span><input type="number" id="priceFrom" data-i18n-ph="fromPh" placeholder="От" min="0" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:14px;font-family:'Manrope',sans-serif;"></div>
+        <div class="input-prefix-wrap" style="width:50%"><span class="prefix">€</span><input type="number" id="priceTo" data-i18n-ph="toPh" placeholder="До" min="0" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:14px;font-family:'Manrope',sans-serif;"></div>
+      </div>
+      <button class="btn-primary" id="applyFilters" data-i18n="applyFiltersBtn" style="margin-top:14px">Показать объявления</button>
+      <button class="btn-secondary" id="resetFilters" data-i18n="resetFiltersBtn">Сбросить фильтры</button>
+    </div>
+  </div>
+
+  <!-- REPORT SHEET -->
+  <div class="sheet-overlay" id="reportSheetOverlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3 data-i18n="reportSheetTitle">Пожаловаться на объявление</h3>
+      <div id="reportReasons"></div>
+      <div class="field" style="margin-top:12px">
+        <label data-i18n="reportCommentLabel">Комментарий (необязательно)</label>
+        <textarea id="reportComment" data-i18n-ph="reportCommentPh" placeholder="Опишите проблему подробнее…"></textarea>
+      </div>
+      <button class="btn-primary" id="submitReport" data-i18n="submitReportBtn">Отправить жалобу</button>
+    </div>
+  </div>
+
+  <!-- BAN OVERLAY -->
+  <div class="ban-overlay" id="banOverlay" style="display:none">
+    <div class="ban-card">
+      <div class="glyph">🚫</div>
+      <h3 data-i18n="banTitle">Доступ заблокирован</h3>
+      <p id="banText" data-i18n="banText">Ваш аккаунт заблокирован за нарушение правил площадки.</p>
+    </div>
+  </div>
+
+  <nav class="tabbar">
+    <button data-screen="feed" class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7"/><path d="M5 10v9h14v-9"/></svg>
+      <span class="tlabel" data-i18n="tabFeed">Лента</span>
+    </button>
+    <button data-screen="categories">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span class="tlabel" data-i18n="tabCategories">Категории</span>
+    </button>
+    <div class="add-btn-wrap">
+      <button data-screen="add" class="add-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+    <button data-screen="fav">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7.5-4.9-10-9.4C.5 8 2.3 4.5 6 4c2.2-.3 4.2 1 6 3 1.8-2 3.8-3.3 6-3 3.7.5 5.5 4 4 7.6C19.5 16.1 12 21 12 21z"/></svg>
+      <span class="tlabel" data-i18n="tabFav">Избранное</span>
+    </button>
+    <button data-screen="profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-4 4.2-6 7.5-6s6.1 2 7.5 6"/></svg>
+      <span class="tlabel" data-i18n="tabProfile">Профиль</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

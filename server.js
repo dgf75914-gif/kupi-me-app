@@ -1,0 +1,664 @@
+'use strict';
+
+// HTTP-сервер и все API-маршруты. Без внешних зависимостей — только
+// встроенные модули Node.js (>=18).
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+(function loadDotEnv() {
+  const envPath = path.join(__dirname, '.env');
+  if (!fs.existsSync(envPath)) return;
+  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    let value = trimmed.slice(eq + 1).trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+    if (!(key in process.env)) process.env[key] = value;
+  }
+})();
+
+const db = require('./lib/db');
+const { verifyInitData } = require('./lib/telegramAuth');
+const { CATEGORIES, CITIES, seedIfNeeded } = require('./lib/seed');
+const { checkContent } = require('./lib/moderation');
+const notify = require('./lib/notify');
+
+const PORT = process.env.PORT || 3000;
+const BOT_TOKEN = process.env.BOT_TOKEN || '';
+const DEV_MODE = process.env.DEV_MODE === 'true';
+const SEED_DEMO_DATA = process.env.SEED_DEMO_DATA === 'true';
+
+if (!BOT_TOKEN && !DEV_MODE) {
+  console.error('BOT_TOKEN не задан в .env. Без него сервер не сможет проверять подпись Telegram и откажется запускаться (кроме DEV_MODE=true для локальной разработки).');
+  process.exit(1);
+}
+if (DEV_MODE) {
+  console.warn('[server] DEV_MODE=true — проверка подписи Telegram ОТКЛЮЧЕНА. Никогда не используйте это на публичном сервере.');
+}
+
+db.init();
+if (SEED_DEMO_DATA) seedIfNeeded(db);
+notify.init(BOT_TOKEN);
+
+const REPORT_REASONS = ['spam', 'prohibited', 'fraud', 'wrong_category', 'other'];
+
+const DEV_USER = { id: 'dev-user', name: 'Тестовый пользователь', username: 'dev_tester' };
+
+// Юзернеймы (без @, регистр не важен), которым доступна админ-панель.
+// Можно переопределить через ADMIN_USERNAMES в .env (через запятую),
+// не трогая код — сейчас по умолчанию заданы два аккаунта.
+const ADMIN_USERNAMES = new Set(
+  (process.env.ADMIN_USERNAMES || 'nikita352,D1mple_no_s1mple')
+    .split(',')
+    .map((s) => s.trim().replace(/^@/, '').toLowerCase())
+    .filter(Boolean)
+);
+
+function isAdmin(user) {
+  return !!(user && user.username && ADMIN_USERNAMES.has(user.username.toLowerCase()));
+}
+
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const UPLOAD_DIR = path.join(__dirname, 'data', 'uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
+
+// Формат наших собственных ссылок на загруженные фото — генерируются только
+// сервером (см. /api/uploads), поэтому строго проверяем их при валидации.
+const PHOTO_URL_RE = /^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/;
+const CATEGORY_ID_RE = /^[a-z][a-z0-9-]{1,29}$/;
+const MAX_PHOTOS = 6;
+const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
+
+function isSafeHttpUrl(str) {
+  try {
+    const u = new URL(str);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch (e) {
+    return false;
+  }
+}
+
+function deletePhotoFiles(photos) {
+  if (!Array.isArray(photos)) return;
+  for (const url of photos) {
+    const filename = String(url).split('/').pop();
+    if (!filename) continue;
+    fs.unlink(path.join(UPLOAD_DIR, filename), () => {});
+  }
+}
+
+// ---------- Аутентификация ----------
+function resolveUser(req) {
+  const initData = req.headers['x-telegram-init-data'];
+  if (initData) {
+    const result = verifyInitData(initData, BOT_TOKEN);
+    if (!result.ok) return { error: result.reason };
+    const u = result.user;
+    const uid = String(u.id);
+    if (db.isBanned(uid)) return { banned: true };
+    const name = [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || u.username || 'Пользователь';
+    const stored = db.upsertUser({ id: uid, name, username: u.username || '', photoUrl: u.photo_url || '' });
+    return { user: stored };
+  }
+  if (DEV_MODE) {
+    if (db.isBanned(DEV_USER.id)) return { banned: true };
+    const stored = db.upsertUser(DEV_USER);
+    return { user: stored };
+  }
+  return { error: 'no initData' };
+}
+
+// ---------- Утилиты ответа ----------
+function sendJSON(res, status, body) {
+  const data = JSON.stringify(body);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(data) });
+  res.end(data);
+}
+function sendError(res, status, message) {
+  sendJSON(res, status, { error: true, message });
+}
+
+function readJSONBody(req, maxBytes) {
+  const limit = maxBytes || 1_000_000;
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > limit) { reject(new Error('body too large')); req.destroy(); return; }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (chunks.length === 0) return resolve({});
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+      catch (e) { reject(new Error('invalid JSON body')); }
+    });
+    req.on('error', reject);
+  });
+}
+
+// ---------- Сериализация объявлений ----------
+function toCard(listing, viewerId) {
+  return {
+    id: listing.id,
+    title: listing.title,
+    cat: listing.cat,
+    price: listing.price,
+    city: listing.city,
+    createdAt: listing.createdAt,
+    photo: (listing.photos && listing.photos[0]) || null,
+    isMine: !!viewerId && listing.sellerId === viewerId,
+    isFavorite: !!viewerId && db.isFavorite(viewerId, listing.id),
+  };
+}
+
+function toDetail(listing, viewer) {
+  const viewerId = viewer ? viewer.id : null;
+  const seller = db.getUser(listing.sellerId) || { id: listing.sellerId, name: 'Продавец', username: '' };
+  const isMine = !!viewerId && listing.sellerId === viewerId;
+  const rating = db.getSellerRating(listing.sellerId);
+  const reviews = db.listReviewsForSeller(listing.sellerId).map((r) => ({ author: r.author, rating: r.rating, text: r.text }));
+
+  const out = {
+    id: listing.id,
+    title: listing.title,
+    cat: listing.cat,
+    price: listing.price,
+    city: listing.city,
+    desc: listing.desc,
+    photos: listing.photos || [],
+    createdAt: listing.createdAt,
+    views: listing.views || 0,
+    isMine,
+    seller: { id: seller.id, name: seller.name, username: seller.username },
+    rating,
+    reviews,
+  };
+
+  if (isMine) {
+    out.incomingRequests = db.listPurchasesForListing(listing.id)
+      .filter((p) => p.buyerConfirmed)
+      .map((p) => ({ buyerId: p.buyerId, buyerName: p.buyerName, sellerConfirmed: p.sellerConfirmed }));
+  } else if (viewerId) {
+    const purchase = db.getPurchase(listing.id, viewerId);
+    if (purchase) out.purchase = { buyerConfirmed: purchase.buyerConfirmed, sellerConfirmed: purchase.sellerConfirmed };
+  }
+
+  out.similar = db.listListings()
+    .filter((l) => l.cat === listing.cat && l.id !== listing.id)
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, 4)
+    .map((l) => toCard(l, viewerId));
+
+  return out;
+}
+
+// ---------- Валидация объявления ----------
+function allCategoryIds() {
+  return new Set([...CATEGORIES, ...db.listCustomCategories().map((c) => c.id)]);
+}
+
+function validateListingInput(body) {
+  const title = String(body.title || '').trim();
+  const desc = String(body.desc || '').trim();
+  const city = String(body.city || '').trim();
+  const cat = String(body.cat || '').trim();
+  const price = Number(body.price);
+
+  if (title.length < 3 || title.length > 120) return { error: 'Заголовок должен быть от 3 до 120 символов' };
+  if (desc.length > 3000) return { error: 'Описание слишком длинное' };
+  if (!allCategoryIds().has(cat)) return { error: 'Неизвестная категория' };
+  if (!CITIES.includes(city)) return { error: 'Неизвестный город' };
+  if (!Number.isFinite(price) || price < 0 || price > 100000000) return { error: 'Некорректная цена' };
+
+  let photos = [];
+  if (body.photos !== undefined) {
+    if (!Array.isArray(body.photos)) return { error: 'Некорректный список фото' };
+    if (body.photos.length > MAX_PHOTOS) return { error: `Можно приложить не больше ${MAX_PHOTOS} фото` };
+    for (const p of body.photos) {
+      if (typeof p !== 'string' || !PHOTO_URL_RE.test(p)) return { error: 'Некорректная ссылка на фото' };
+    }
+    photos = body.photos;
+  }
+
+  return { value: { title, desc, city, cat, price: Math.round(price), photos } };
+}
+
+// ---------- Роутинг API ----------
+async function handleApi(req, res, pathname, query) {
+  const auth = resolveUser(req);
+  if (auth.banned) {
+    return sendJSON(res, 403, { error: true, banned: true, message: 'Ваш аккаунт заблокирован за нарушение правил площадки.' });
+  }
+
+  if (pathname === '/api/listings' && req.method === 'GET') {
+    let items = db.listListings();
+    if (query.get('city')) items = items.filter((l) => l.city === query.get('city'));
+    if (query.get('cat')) items = items.filter((l) => l.cat === query.get('cat'));
+    const q = (query.get('q') || '').trim().toLowerCase();
+    if (q) items = items.filter((l) => l.title.toLowerCase().includes(q) || l.desc.toLowerCase().includes(q));
+    const priceMin = query.get('priceMin') !== null ? Number(query.get('priceMin')) : null;
+    const priceMax = query.get('priceMax') !== null ? Number(query.get('priceMax')) : null;
+    if (priceMin !== null && Number.isFinite(priceMin)) items = items.filter((l) => l.price >= priceMin);
+    if (priceMax !== null && Number.isFinite(priceMax)) items = items.filter((l) => l.price <= priceMax);
+
+    const sort = query.get('sort') || 'default';
+    items = items.slice();
+    if (sort === 'price_asc') items.sort((a, b) => a.price - b.price);
+    else if (sort === 'price_desc') items.sort((a, b) => b.price - a.price);
+    else items.sort((a, b) => b.createdAt - a.createdAt); // newest / default
+
+    const total = items.length;
+    const limit = Math.min(Math.max(parseInt(query.get('limit'), 10) || 20, 1), 50);
+    const page = Math.max(parseInt(query.get('page'), 10) || 1, 1);
+    const start = (page - 1) * limit;
+    const pageItems = items.slice(start, start + limit);
+
+    const viewerId = auth.user ? auth.user.id : null;
+    return sendJSON(res, 200, { items: pageItems.map((l) => toCard(l, viewerId)), page, hasMore: start + pageItems.length < total, total });
+  }
+
+  const listingMatch = pathname.match(/^\/api\/listings\/([^/]+)$/);
+  if (listingMatch && req.method === 'GET') {
+    const listing = db.getListing(listingMatch[1]);
+    if (!listing) return sendError(res, 404, 'Объявление не найдено');
+    const viewerId = auth.user ? auth.user.id : null;
+    if (listing.sellerId !== viewerId) db.incrementViews(listing.id);
+    return sendJSON(res, 200, toDetail(listing, auth.user || null));
+  }
+
+  if (pathname === '/api/listings' && req.method === 'POST') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    const body = await readJSONBody(req);
+    const validated = validateListingInput(body);
+    if (validated.error) return sendError(res, 400, validated.error);
+
+    const moderation = isAdmin(auth.user) ? { blocked: false } : checkContent(`${validated.value.title} ${validated.value.desc}`);
+    if (moderation.blocked) {
+      db.banUser(auth.user.id, `Автоблокировка: запрещённый контент в объявлении ("${validated.value.title}")`);
+      console.warn(`[moderation] Заблокирован пользователь ${auth.user.id} (${auth.user.username || auth.user.name}) — совпадение: "${moderation.matched}"`);
+      return sendJSON(res, 403, { error: true, banned: true, message: 'Объявление содержит запрещённый контент. Ваш аккаунт заблокирован.' });
+    }
+
+    const listing = db.createListing({ ...validated.value, sellerId: auth.user.id });
+    return sendJSON(res, 201, toDetail(listing, auth.user));
+  }
+
+  if (listingMatch && req.method === 'PATCH') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    const existing = db.getListing(listingMatch[1]);
+    if (!existing) return sendError(res, 404, 'Объявление не найдено');
+    if (existing.sellerId !== auth.user.id) return sendError(res, 403, 'Можно редактировать только свои объявления');
+
+    const body = await readJSONBody(req);
+    const validated = validateListingInput(body);
+    if (validated.error) return sendError(res, 400, validated.error);
+
+    const moderation = isAdmin(auth.user) ? { blocked: false } : checkContent(`${validated.value.title} ${validated.value.desc}`);
+    if (moderation.blocked) {
+      db.banUser(auth.user.id, `Автоблокировка: запрещённый контент в объявлении ("${validated.value.title}")`);
+      console.warn(`[moderation] Заблокирован пользователь ${auth.user.id} (${auth.user.username || auth.user.name}) — совпадение: "${moderation.matched}"`);
+      return sendJSON(res, 403, { error: true, banned: true, message: 'Объявление содержит запрещённый контент. Ваш аккаунт заблокирован.' });
+    }
+
+    const removedPhotos = (existing.photos || []).filter((p) => !validated.value.photos.includes(p));
+    const updated = db.updateListing(existing.id, validated.value);
+    deletePhotoFiles(removedPhotos);
+    return sendJSON(res, 200, toDetail(updated, auth.user));
+  }
+
+  if (listingMatch && req.method === 'DELETE') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    const listing = db.getListing(listingMatch[1]);
+    if (!listing) return sendError(res, 404, 'Объявление не найдено');
+    if (listing.sellerId !== auth.user.id) return sendError(res, 403, 'Можно удалять только свои объявления');
+    const removed = db.deleteListing(listing.id);
+    deletePhotoFiles(removed && removed.photos);
+    return sendJSON(res, 200, { ok: true });
+  }
+
+  if (pathname === '/api/uploads' && req.method === 'POST') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    let body;
+    try { body = await readJSONBody(req, 8_500_000); }
+    catch (e) { return sendError(res, e.message === 'body too large' ? 413 : 400, e.message === 'body too large' ? 'Файл слишком большой' : 'Некорректные данные'); }
+
+    const dataUrl = String(body.image || '');
+    const match = dataUrl.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) return sendError(res, 400, 'Ожидалось изображение в формате JPEG, PNG или WebP');
+
+    const mime = match[1] === 'jpg' ? 'jpeg' : match[1];
+    let buffer;
+    try { buffer = Buffer.from(match[2], 'base64'); } catch (e) { return sendError(res, 400, 'Не удалось декодировать изображение'); }
+    if (buffer.length === 0 || buffer.length > MAX_UPLOAD_BYTES) return sendError(res, 413, 'Фото слишком большое (максимум 6 МБ)');
+
+    const isJpeg = buffer[0] === 0xFF && buffer[1] === 0xD8;
+    const isPng = buffer.length > 8 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4E && buffer[3] === 0x47;
+    const isWebp = buffer.length > 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
+    if ((mime === 'jpeg' && !isJpeg) || (mime === 'png' && !isPng) || (mime === 'webp' && !isWebp)) {
+      return sendError(res, 400, 'Содержимое файла не соответствует заявленному формату');
+    }
+
+    const ext = mime === 'jpeg' ? 'jpg' : mime;
+    const filename = `${crypto.randomUUID()}.${ext}`;
+    try { fs.writeFileSync(path.join(UPLOAD_DIR, filename), buffer); }
+    catch (e) { console.error('[server] Не удалось сохранить фото:', e.message); return sendError(res, 500, 'Не удалось сохранить фото'); }
+
+    return sendJSON(res, 201, { url: `/uploads/${filename}` });
+  }
+
+  const favMatch = pathname.match(/^\/api\/favorites\/([^/]+)\/toggle$/);
+  if (favMatch && req.method === 'POST') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    const listing = db.getListing(favMatch[1]);
+    if (!listing) return sendError(res, 404, 'Объявление не найдено');
+    const isFavorite = db.toggleFavorite(auth.user.id, listing.id);
+    return sendJSON(res, 200, { isFavorite });
+  }
+
+  if (pathname === '/api/favorites' && req.method === 'GET') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    const ids = new Set(db.listFavoriteListingIds(auth.user.id));
+    const items = db.listListings().filter((l) => ids.has(l.id)).map((l) => toCard(l, auth.user.id));
+    return sendJSON(res, 200, { items });
+  }
+
+  if (pathname === '/api/profile' && req.method === 'GET') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    const myListings = db.listListings().filter((l) => l.sellerId === auth.user.id).sort((a, b) => b.createdAt - a.createdAt);
+    const favoritesCount = db.listFavoriteListingIds(auth.user.id).length;
+    return sendJSON(res, 200, {
+      name: auth.user.name,
+      username: auth.user.username,
+      isAdmin: isAdmin(auth.user),
+      listingsCount: myListings.length,
+      favoritesCount,
+      myListings: myListings.map((l) => ({ id: l.id, title: l.title, price: l.price, city: l.city, cat: l.cat, photo: (l.photos && l.photos[0]) || null })),
+      incomingRequests: db.listIncomingRequestsForSeller(auth.user.id),
+    });
+  }
+
+  if (pathname === '/api/categories' && req.method === 'GET') {
+    return sendJSON(res, 200, { items: db.listCustomCategories() });
+  }
+
+  if (pathname === '/api/ads' && req.method === 'GET') {
+    return sendJSON(res, 200, { items: db.listAds().map((a) => ({ id: a.id, imageUrl: a.imageUrl, linkUrl: a.linkUrl })) });
+  }
+
+  if (pathname === '/api/reports' && req.method === 'POST') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    const body = await readJSONBody(req);
+    const listingId = String(body.listingId || '');
+    const reason = String(body.reason || '');
+    const comment = String(body.comment || '').trim().slice(0, 300);
+    const listing = db.getListing(listingId);
+    if (!listing) return sendError(res, 404, 'Объявление не найдено');
+    if (listing.sellerId === auth.user.id) return sendError(res, 400, 'Нельзя пожаловаться на своё объявление');
+    if (!REPORT_REASONS.includes(reason)) return sendError(res, 400, 'Некорректная причина жалобы');
+    if (db.hasReported(listingId, auth.user.id)) return sendError(res, 409, 'Вы уже отправили жалобу на это объявление');
+    db.addReport({ listingId, reporterId: auth.user.id, reporterName: auth.user.name, reason, comment });
+    return sendJSON(res, 201, { ok: true });
+  }
+
+  // ---------- Админ-панель ----------
+  if (pathname.startsWith('/api/admin/')) {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    if (!isAdmin(auth.user)) return sendError(res, 403, 'Доступ только для администраторов');
+
+    if (pathname === '/api/admin/overview' && req.method === 'GET') {
+      const listings = db.listListings();
+      const allPurchases = listings.flatMap((l) => db.listPurchasesForListing(l.id));
+      return sendJSON(res, 200, {
+        listingsCount: listings.length,
+        usersCount: db.listAllUsers().length,
+        reviewsCount: db.listAllReviews().length,
+        pendingDealsCount: allPurchases.filter((p) => p.buyerConfirmed && !p.sellerConfirmed).length,
+        completedDealsCount: allPurchases.filter((p) => p.buyerConfirmed && p.sellerConfirmed).length,
+        reportsCount: db.listAllReports().length,
+      });
+    }
+
+    if (pathname === '/api/admin/listings' && req.method === 'GET') {
+      const q = (query.get('q') || '').trim().toLowerCase();
+      let items = db.listListings().slice().sort((a, b) => b.createdAt - a.createdAt);
+      if (q) items = items.filter((l) => l.title.toLowerCase().includes(q) || l.desc.toLowerCase().includes(q));
+      return sendJSON(res, 200, {
+        items: items.slice(0, 300).map((l) => {
+          const seller = db.getUser(l.sellerId);
+          return {
+            id: l.id, title: l.title, cat: l.cat, price: l.price, city: l.city, createdAt: l.createdAt,
+            photo: (l.photos && l.photos[0]) || null,
+            sellerId: l.sellerId,
+            sellerName: seller ? seller.name : 'Неизвестно',
+            sellerUsername: seller ? seller.username : '',
+          };
+        }),
+      });
+    }
+
+    const adminListingMatch = pathname.match(/^\/api\/admin\/listings\/([^/]+)$/);
+    if (adminListingMatch && req.method === 'DELETE') {
+      const removed = db.deleteListing(adminListingMatch[1]);
+      if (!removed) return sendError(res, 404, 'Объявление не найдено');
+      deletePhotoFiles(removed.photos);
+      return sendJSON(res, 200, { ok: true });
+    }
+
+    if (pathname === '/api/admin/reviews' && req.method === 'GET') {
+      return sendJSON(res, 200, {
+        items: db.listAllReviews().slice(0, 300).map((r) => {
+          const listing = db.getListing(r.listingId);
+          return {
+            id: r.id, author: r.author, rating: r.rating, text: r.text, createdAt: r.createdAt,
+            listingId: r.listingId,
+            listingTitle: listing ? listing.title : '(объявление удалено)',
+          };
+        }),
+      });
+    }
+
+    const adminReviewMatch = pathname.match(/^\/api\/admin\/reviews\/([^/]+)$/);
+    if (adminReviewMatch && req.method === 'DELETE') {
+      const ok = db.deleteReview(adminReviewMatch[1]);
+      if (!ok) return sendError(res, 404, 'Отзыв не найден');
+      return sendJSON(res, 200, { ok: true });
+    }
+
+    if (pathname === '/api/admin/users' && req.method === 'GET') {
+      const items = db.listAllUsers()
+        .map((u) => ({ id: u.id, name: u.name, username: u.username, listingsCount: db.countListingsBySeller(u.id), banned: db.isBanned(u.id) }))
+        .sort((a, b) => b.listingsCount - a.listingsCount)
+        .slice(0, 300);
+      return sendJSON(res, 200, { items });
+    }
+
+    if (pathname === '/api/admin/banned' && req.method === 'GET') {
+      const items = db.listBannedUsers().map((b) => {
+        const u = db.getUser(b.userId);
+        return { userId: b.userId, reason: b.reason, bannedAt: b.bannedAt, name: u ? u.name : 'Неизвестно', username: u ? u.username : '' };
+      }).sort((a, b) => b.bannedAt - a.bannedAt).slice(0, 300);
+      return sendJSON(res, 200, { items });
+    }
+
+    const unbanMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/unban$/);
+    if (unbanMatch && req.method === 'POST') {
+      const ok = db.unbanUser(unbanMatch[1]);
+      if (!ok) return sendError(res, 404, 'Пользователь не в блокировке');
+      return sendJSON(res, 200, { ok: true });
+    }
+
+    if (pathname === '/api/admin/categories' && req.method === 'POST') {
+      const body = await readJSONBody(req);
+      const id = String(body.id || '').trim().toLowerCase();
+      const name = String(body.name || '').trim();
+      const icon = String(body.icon || '').trim();
+      if (!CATEGORY_ID_RE.test(id)) return sendError(res, 400, 'Идентификатор категории: строчные латинские буквы, цифры, дефис, 2-30 символов');
+      if (CATEGORIES.includes(id) || db.getCustomCategory(id)) return sendError(res, 409, 'Такая категория уже существует');
+      if (name.length < 2 || name.length > 40) return sendError(res, 400, 'Название категории должно быть от 2 до 40 символов');
+      if (!icon || icon.length > 8) return sendError(res, 400, 'Укажите один эмодзи-значок для категории');
+      const cat = db.createCustomCategory({ id, name, icon });
+      return sendJSON(res, 201, cat);
+    }
+
+    const catMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)$/);
+    if (catMatch && req.method === 'DELETE') {
+      const ok = db.deleteCustomCategory(catMatch[1]);
+      if (!ok) return sendError(res, 404, 'Категория не найдена');
+      return sendJSON(res, 200, { ok: true });
+    }
+
+    if (pathname === '/api/admin/ads' && req.method === 'GET') {
+      return sendJSON(res, 200, { items: db.listAds() });
+    }
+
+    if (pathname === '/api/admin/ads' && req.method === 'POST') {
+      const body = await readJSONBody(req);
+      const imageUrl = String(body.imageUrl || '');
+      const linkUrl = String(body.linkUrl || '').trim();
+      if (!PHOTO_URL_RE.test(imageUrl)) return sendError(res, 400, 'Сначала загрузите фото для баннера');
+      if (!isSafeHttpUrl(linkUrl)) return sendError(res, 400, 'Ссылка должна начинаться с http:// или https://');
+      const ad = db.createAd({ imageUrl, linkUrl });
+      return sendJSON(res, 201, ad);
+    }
+
+    const adMatch = pathname.match(/^\/api\/admin\/ads\/([^/]+)$/);
+    if (adMatch && req.method === 'DELETE') {
+      const removed = db.deleteAd(adMatch[1]);
+      if (!removed) return sendError(res, 404, 'Баннер не найден');
+      deletePhotoFiles([removed.imageUrl]);
+      return sendJSON(res, 200, { ok: true });
+    }
+
+    if (pathname === '/api/admin/reports' && req.method === 'GET') {
+      const items = db.listAllReports().slice(0, 300).map((r) => {
+        const listing = db.getListing(r.listingId);
+        return {
+          id: r.id, listingId: r.listingId,
+          listingTitle: listing ? listing.title : '(объявление удалено)',
+          listingExists: !!listing,
+          reporterName: r.reporterName, reason: r.reason, comment: r.comment, createdAt: r.createdAt,
+        };
+      });
+      return sendJSON(res, 200, { items });
+    }
+
+    const dismissReportMatch = pathname.match(/^\/api\/admin\/reports\/([^/]+)$/);
+    if (dismissReportMatch && req.method === 'DELETE') {
+      const ok = db.dismissReport(dismissReportMatch[1]);
+      if (!ok) return sendError(res, 404, 'Жалоба не найдена');
+      return sendJSON(res, 200, { ok: true });
+    }
+
+    return sendError(res, 404, 'Не найдено');
+  }
+
+  const buyerConfirmMatch = pathname.match(/^\/api\/purchases\/([^/]+)\/buyer-confirm$/);
+  if (buyerConfirmMatch && req.method === 'POST') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    const listing = db.getListing(buyerConfirmMatch[1]);
+    if (!listing) return sendError(res, 404, 'Объявление не найдено');
+    if (listing.sellerId === auth.user.id) return sendError(res, 400, 'Нельзя отметить покупку собственного объявления');
+    const purchase = db.setBuyerConfirm(listing.id, auth.user.id, auth.user.name);
+    notify.notify(listing.sellerId, `🛒 ${auth.user.name} отметил(а) покупку «${listing.title}».\nПодтвердите сделку в приложении, чтобы покупатель мог оставить отзыв.`);
+    return sendJSON(res, 200, { buyerConfirmed: purchase.buyerConfirmed, sellerConfirmed: purchase.sellerConfirmed });
+  }
+
+  const sellerConfirmMatch = pathname.match(/^\/api\/purchases\/([^/]+)\/seller-confirm$/);
+  if (sellerConfirmMatch && req.method === 'POST') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    const listing = db.getListing(sellerConfirmMatch[1]);
+    if (!listing) return sendError(res, 404, 'Объявление не найдено');
+    if (listing.sellerId !== auth.user.id) return sendError(res, 403, 'Подтвердить сделку может только владелец объявления');
+    const body = await readJSONBody(req);
+    const buyerId = String(body.buyerId || '');
+    if (!buyerId) return sendError(res, 400, 'Не указан покупатель');
+    const purchase = db.getPurchase(listing.id, buyerId);
+    if (!purchase || !purchase.buyerConfirmed) return sendError(res, 400, 'Покупатель ещё не отметил покупку');
+    db.setSellerConfirm(listing.id, buyerId);
+    notify.notify(buyerId, `✅ Продавец подтвердил сделку по «${listing.title}».\nТеперь вы можете оставить отзыв о продавце в приложении.`);
+    return sendJSON(res, 200, { ok: true });
+  }
+
+  if (pathname === '/api/reviews' && req.method === 'POST') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    const body = await readJSONBody(req);
+    const listingId = String(body.listingId || '');
+    const rating = Number(body.rating);
+    const text = String(body.text || '').trim();
+    const listing = db.getListing(listingId);
+    if (!listing) return sendError(res, 404, 'Объявление не найдено');
+    if (listing.sellerId === auth.user.id) return sendError(res, 400, 'Нельзя оставить отзыв самому себе');
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return sendError(res, 400, 'Оценка должна быть от 1 до 5');
+    if (!text || text.length > 1000) return sendError(res, 400, 'Комментарий обязателен и не должен превышать 1000 символов');
+    const purchase = db.getPurchase(listingId, auth.user.id);
+    if (!purchase || !purchase.buyerConfirmed || !purchase.sellerConfirmed) {
+      return sendError(res, 403, 'Отзыв можно оставить только после подтверждения сделки обеими сторонами');
+    }
+    if (db.hasReviewed(listingId, auth.user.id)) return sendError(res, 409, 'Вы уже оставили отзыв по этой сделке');
+    const review = db.addReview({ listingId, sellerId: listing.sellerId, authorId: auth.user.id, author: auth.user.name, rating, text });
+    const stars = '⭐'.repeat(rating);
+    notify.notify(listing.sellerId, `${stars} Новый отзыв от ${auth.user.name} (${rating}/5) по «${listing.title}»:\n«${text.slice(0, 200)}»`);
+    return sendJSON(res, 201, { id: review.id });
+  }
+
+  return sendError(res, 404, 'Не найдено');
+}
+
+// ---------- Загруженные фото ----------
+function serveUpload(req, res, pathname) {
+  if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed');
+  const filename = pathname.slice('/uploads/'.length);
+  if (!/^[a-f0-9-]+\.(jpg|png|webp)$/.test(filename)) return sendError(res, 404, 'Not found');
+  fs.readFile(path.join(UPLOAD_DIR, filename), (err, data) => {
+    if (err) return sendError(res, 404, 'Not found');
+    const ext = path.extname(filename);
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable' });
+    res.end(data);
+  });
+}
+
+// ---------- Статика ----------
+function serveStatic(req, res, pathname) {
+  const rel = pathname === '/' ? '/index.html' : pathname;
+  const safeRel = path.normalize(rel).replace(/^(\.\.[/\\])+/, '');
+  const filePath = path.join(PUBLIC_DIR, safeRel);
+  if (!filePath.startsWith(PUBLIC_DIR)) return sendError(res, 403, 'Forbidden');
+
+  fs.readFile(filePath, (err, data) => {
+    if (err) return sendError(res, 404, 'Not found');
+    const ext = path.extname(filePath);
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+    res.end(data);
+  });
+}
+
+// ---------- HTTP-сервер ----------
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const pathname = url.pathname;
+
+  if (pathname.startsWith('/api/')) {
+    handleApi(req, res, pathname, url.searchParams).catch((e) => {
+      console.error('[server] Ошибка обработки запроса:', e);
+      sendError(res, e.message === 'body too large' ? 413 : 400, e.message || 'Ошибка запроса');
+    });
+    return;
+  }
+
+  if (pathname.startsWith('/uploads/')) return serveUpload(req, res, pathname);
+
+  if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed');
+  serveStatic(req, res, pathname);
+});
+
+server.listen(PORT, () => {
+  console.log(`[server] kupi.me запущен на порту ${PORT} (DEV_MODE=${DEV_MODE}, SEED_DEMO_DATA=${SEED_DEMO_DATA})`);
+});
