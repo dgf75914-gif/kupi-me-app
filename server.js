@@ -30,6 +30,7 @@ const { checkContent } = require('./lib/moderation');
 const notify = require('./lib/notify');
 const photoStore = require('./lib/photoStore');
 const telegramBot = require('./lib/telegramBot');
+const { translateText, SUPPORTED: TRANSLATE_LANGS } = require('./lib/translate');
 
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
@@ -146,11 +147,26 @@ function readJSONBody(req, maxBytes) {
   });
 }
 
+// ---------- Автоперевод (кэшируется на объявлении, см. lib/db.js) ----------
+async function localize(listing, lang) {
+  if (!lang || !TRANSLATE_LANGS.includes(lang)) return { title: listing.title, desc: listing.desc };
+  const cached = db.getCachedTranslation(listing.id, lang);
+  if (cached) return cached;
+  const [title, desc] = await Promise.all([
+    translateText(listing.title, lang),
+    listing.desc ? translateText(listing.desc, lang) : Promise.resolve(''),
+  ]);
+  const result = { title, desc };
+  db.setCachedTranslation(listing.id, lang, result);
+  return result;
+}
+
 // ---------- Сериализация объявлений ----------
-function toCard(listing, viewerId) {
+async function toCard(listing, viewerId, lang) {
+  const { title } = await localize(listing, lang);
   return {
     id: listing.id,
-    title: listing.title,
+    title,
     cat: listing.cat,
     price: listing.price,
     city: listing.city,
@@ -161,20 +177,21 @@ function toCard(listing, viewerId) {
   };
 }
 
-function toDetail(listing, viewer) {
+async function toDetail(listing, viewer, lang) {
   const viewerId = viewer ? viewer.id : null;
   const seller = db.getUser(listing.sellerId) || { id: listing.sellerId, name: 'Продавец', username: '' };
   const isMine = !!viewerId && listing.sellerId === viewerId;
   const rating = db.getSellerRating(listing.sellerId);
   const reviews = db.listReviewsForSeller(listing.sellerId).map((r) => ({ author: r.author, rating: r.rating, text: r.text }));
+  const { title, desc } = await localize(listing, lang);
 
   const out = {
     id: listing.id,
-    title: listing.title,
+    title,
     cat: listing.cat,
     price: listing.price,
     city: listing.city,
-    desc: listing.desc,
+    desc,
     photos: listing.photos || [],
     createdAt: listing.createdAt,
     views: listing.views || 0,
@@ -193,11 +210,11 @@ function toDetail(listing, viewer) {
     if (purchase) out.purchase = { buyerConfirmed: purchase.buyerConfirmed, sellerConfirmed: purchase.sellerConfirmed };
   }
 
-  out.similar = db.listListings()
+  const similarListings = db.listListings()
     .filter((l) => l.cat === listing.cat && l.id !== listing.id)
     .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, 4)
-    .map((l) => toCard(l, viewerId));
+    .slice(0, 4);
+  out.similar = await Promise.all(similarListings.map((l) => toCard(l, viewerId, lang)));
 
   return out;
 }
@@ -264,7 +281,9 @@ async function handleApi(req, res, pathname, query) {
     const pageItems = items.slice(start, start + limit);
 
     const viewerId = auth.user ? auth.user.id : null;
-    return sendJSON(res, 200, { items: pageItems.map((l) => toCard(l, viewerId)), page, hasMore: start + pageItems.length < total, total });
+    const lang = query.get('lang');
+    const cards = await Promise.all(pageItems.map((l) => toCard(l, viewerId, lang)));
+    return sendJSON(res, 200, { items: cards, page, hasMore: start + pageItems.length < total, total });
   }
 
   const listingMatch = pathname.match(/^\/api\/listings\/([^/]+)$/);
@@ -273,7 +292,7 @@ async function handleApi(req, res, pathname, query) {
     if (!listing) return sendError(res, 404, 'Объявление не найдено');
     const viewerId = auth.user ? auth.user.id : null;
     if (listing.sellerId !== viewerId) db.incrementViews(listing.id);
-    return sendJSON(res, 200, toDetail(listing, auth.user || null));
+    return sendJSON(res, 200, await toDetail(listing, auth.user || null, query.get('lang')));
   }
 
   if (pathname === '/api/listings' && req.method === 'POST') {
@@ -290,7 +309,7 @@ async function handleApi(req, res, pathname, query) {
     }
 
     const listing = db.createListing({ ...validated.value, sellerId: auth.user.id });
-    return sendJSON(res, 201, toDetail(listing, auth.user));
+    return sendJSON(res, 201, await toDetail(listing, auth.user));
   }
 
   if (listingMatch && req.method === 'PATCH') {
@@ -313,7 +332,7 @@ async function handleApi(req, res, pathname, query) {
     const removedPhotos = (existing.photos || []).filter((p) => !validated.value.photos.includes(p));
     const updated = db.updateListing(existing.id, validated.value);
     removePhotos(removedPhotos);
-    return sendJSON(res, 200, toDetail(updated, auth.user));
+    return sendJSON(res, 200, await toDetail(updated, auth.user));
   }
 
   if (listingMatch && req.method === 'DELETE') {
@@ -368,7 +387,8 @@ async function handleApi(req, res, pathname, query) {
   if (pathname === '/api/favorites' && req.method === 'GET') {
     if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
     const ids = new Set(db.listFavoriteListingIds(auth.user.id));
-    const items = db.listListings().filter((l) => ids.has(l.id)).map((l) => toCard(l, auth.user.id));
+    const favListings = db.listListings().filter((l) => ids.has(l.id));
+    const items = await Promise.all(favListings.map((l) => toCard(l, auth.user.id, query.get('lang'))));
     return sendJSON(res, 200, { items });
   }
 

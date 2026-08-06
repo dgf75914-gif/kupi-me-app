@@ -536,6 +536,7 @@
     if (sortMode && sortMode !== 'default') params.set('sort', sortMode);
     if (priceMin !== null) params.set('priceMin', priceMin);
     if (priceMax !== null) params.set('priceMax', priceMax);
+    if (currentLang !== 'ru') params.set('lang', currentLang);
     return params.toString();
   }
 
@@ -637,7 +638,7 @@
       return;
     }
     try {
-      const data = await api('GET', '/api/favorites');
+      const data = await api('GET', currentLang !== 'ru' ? `/api/favorites?lang=${currentLang}` : '/api/favorites');
       if (data.items.length === 0) { grid.innerHTML = ''; empty.style.display = 'block'; }
       else { empty.style.display = 'none'; grid.innerHTML = data.items.map(cardHTML).join(''); }
       bindCardEvents(grid);
@@ -772,7 +773,7 @@
 
   async function openDetail(id, silent) {
     let l;
-    try { l = await api('GET', `/api/listings/${id}`); }
+    try { l = await api('GET', currentLang !== 'ru' ? `/api/listings/${id}?lang=${currentLang}` : `/api/listings/${id}`); }
     catch (err) { showToast(err.message); return; }
 
     currentDetailId = id;
