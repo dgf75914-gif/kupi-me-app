@@ -131,9 +131,20 @@
       toastLinkCopied: 'Ссылка скопирована', confirmDeleteAd: 'Удалить этот баннер?',
       admTabCats: 'Категории', catIdLabel: 'Идентификатор (латиница)', catIdPh: 'sport',
       catNameLabel: 'Название', catNamePh: 'Спорт и отдых', catIconLabel: 'Эмодзи-значок', catAddBtn: 'Добавить категорию',
-      admCatsEmptyH: 'Своих категорий нет', admCatsEmptyP: 'Базовые 8 категорий менять нельзя, но можно добавить свои.',
       toastCatAdded: 'Категория добавлена', toastCatDeleted: 'Категория удалена', toastCatNeedFields: 'Заполните все поля',
       confirmDeleteCat: 'Удалить эту категорию?',
+      admEditBtn: 'Изменить', catSaveBtn: 'Сохранить', catCancelBtn: 'Отмена', toastCatSaved: 'Категория сохранена',
+      admResetCatBtn: 'Сбросить', confirmResetCat: 'Сбросить эту категорию к исходному виду?', toastCatReset: 'Категория сброшена',
+      admBanBtn: 'Заблокировать', admMuteBtn: 'Мут', admUnmuteBtn: 'Размутить', admBackToList: 'Назад к списку',
+      toastUserBanned: 'Пользователь заблокирован', toastUserMuted: 'Пользователь в муте', toastUserUnmuted: 'Мут снят',
+      confirmBanUser: 'Заблокировать этого пользователя?', confirmMuteUser: 'Ограничить публикации этого пользователя (мут)?', confirmUnmuteUser: 'Снять мут с этого пользователя?',
+      admUserListingsTitle: 'Объявления пользователя', admUserNoListings: 'У пользователя пока нет объявлений',
+      admTabNotices: 'Объявления сайта', noticeTextLabel: 'Текст объявления', noticeTextPh: 'Например: с 1 сентября действуют новые правила размещения объявлений…',
+      noticeScopeLabel: 'Где показывать', noticeScopeFeed: 'В общей ленте', noticeScopeCategory: 'В категории', noticeScopeBoth: 'И в ленте, и в категории',
+      noticeCategoryLabel: 'Категория', noticeDaysLabel: 'Срок показа, дней (0 — бессрочно)', noticeAddBtn: 'Опубликовать объявление',
+      admNoticesEmptyH: 'Объявлений нет', admNoticesEmptyP: 'Здесь появятся закреплённые объявления администрации.',
+      toastNoticeAdded: 'Объявление опубликовано', toastNoticeDeleted: 'Объявление удалено', toastNoticeNeedFields: 'Заполните текст объявления',
+      confirmDeleteNotice: 'Удалить это объявление?',
     },
     en: {
       allMontenegro: 'All Montenegro', searchPh: 'Search bikes, apartments, jobs…',
@@ -210,9 +221,20 @@
       toastLinkCopied: 'Link copied', confirmDeleteAd: 'Delete this banner?',
       admTabCats: 'Categories', catIdLabel: 'ID (Latin letters)', catIdPh: 'sport',
       catNameLabel: 'Name', catNamePh: 'Sports & recreation', catIconLabel: 'Emoji icon', catAddBtn: 'Add category',
-      admCatsEmptyH: 'No custom categories', admCatsEmptyP: "The 8 built-in categories can't be changed, but you can add your own.",
       toastCatAdded: 'Category added', toastCatDeleted: 'Category deleted', toastCatNeedFields: 'Fill in all fields',
       confirmDeleteCat: 'Delete this category?',
+      admEditBtn: 'Edit', catSaveBtn: 'Save', catCancelBtn: 'Cancel', toastCatSaved: 'Category saved',
+      admResetCatBtn: 'Reset', confirmResetCat: 'Reset this category to its default look?', toastCatReset: 'Category reset',
+      admBanBtn: 'Ban', admMuteBtn: 'Mute', admUnmuteBtn: 'Unmute', admBackToList: 'Back to list',
+      toastUserBanned: 'User banned', toastUserMuted: 'User muted', toastUserUnmuted: 'User unmuted',
+      confirmBanUser: 'Ban this user?', confirmMuteUser: 'Restrict this user from posting (mute)?', confirmUnmuteUser: 'Unmute this user?',
+      admUserListingsTitle: "User's listings", admUserNoListings: "This user hasn't posted any listings yet",
+      admTabNotices: 'Site notices', noticeTextLabel: 'Notice text', noticeTextPh: 'E.g.: new listing rules take effect September 1…',
+      noticeScopeLabel: 'Where to show', noticeScopeFeed: 'In the main feed', noticeScopeCategory: 'In a category', noticeScopeBoth: 'In both feed and category',
+      noticeCategoryLabel: 'Category', noticeDaysLabel: 'Show for, days (0 = forever)', noticeAddBtn: 'Publish notice',
+      admNoticesEmptyH: 'No notices', admNoticesEmptyP: 'Pinned admin notices will appear here.',
+      toastNoticeAdded: 'Notice published', toastNoticeDeleted: 'Notice deleted', toastNoticeNeedFields: 'Enter the notice text',
+      confirmDeleteNotice: 'Delete this notice?',
     },
     me: {
       allMontenegro: 'Cijela Crna Gora', searchPh: 'Pretraži bicikl, stan, posao…',
@@ -289,9 +311,20 @@
       toastLinkCopied: 'Link kopiran', confirmDeleteAd: 'Obrisati ovaj baner?',
       admTabCats: 'Kategorije', catIdLabel: 'ID (latinica)', catIdPh: 'sport',
       catNameLabel: 'Naziv', catNamePh: 'Sport i rekreacija', catIconLabel: 'Emoji ikonica', catAddBtn: 'Dodaj kategoriju',
-      admCatsEmptyH: 'Nema sopstvenih kategorija', admCatsEmptyP: 'Osnovnih 8 kategorija se ne mogu mijenjati, ali možete dodati svoje.',
       toastCatAdded: 'Kategorija dodata', toastCatDeleted: 'Kategorija obrisana', toastCatNeedFields: 'Popunite sva polja',
       confirmDeleteCat: 'Obrisati ovu kategoriju?',
+      admEditBtn: 'Izmijeni', catSaveBtn: 'Sačuvaj', catCancelBtn: 'Otkaži', toastCatSaved: 'Kategorija sačuvana',
+      admResetCatBtn: 'Resetuj', confirmResetCat: 'Vratiti ovu kategoriju na osnovni izgled?', toastCatReset: 'Kategorija resetovana',
+      admBanBtn: 'Blokiraj', admMuteBtn: 'Mut', admUnmuteBtn: 'Skini mut', admBackToList: 'Nazad na listu',
+      toastUserBanned: 'Korisnik blokiran', toastUserMuted: 'Korisnik je u mutu', toastUserUnmuted: 'Mut skinut',
+      confirmBanUser: 'Blokirati ovog korisnika?', confirmMuteUser: 'Ograničiti objavljivanje ovom korisniku (mut)?', confirmUnmuteUser: 'Skinuti mut ovom korisniku?',
+      admUserListingsTitle: 'Oglasi korisnika', admUserNoListings: 'Korisnik još nema oglasa',
+      admTabNotices: 'Obavještenja sajta', noticeTextLabel: 'Tekst obavještenja', noticeTextPh: 'Npr.: od 1. septembra važe nova pravila oglašavanja…',
+      noticeScopeLabel: 'Gdje prikazati', noticeScopeFeed: 'U opštoj lenti', noticeScopeCategory: 'U kategoriji', noticeScopeBoth: 'I u lenti i u kategoriji',
+      noticeCategoryLabel: 'Kategorija', noticeDaysLabel: 'Trajanje, dana (0 — trajno)', noticeAddBtn: 'Objavi obavještenje',
+      admNoticesEmptyH: 'Nema obavještenja', admNoticesEmptyP: 'Ovdje će se prikazati zakačena obavještenja administracije.',
+      toastNoticeAdded: 'Obavještenje objavljeno', toastNoticeDeleted: 'Obavještenje obrisano', toastNoticeNeedFields: 'Unesite tekst obavještenja',
+      confirmDeleteNotice: 'Obrisati ovo obavještenje?',
     },
   };
 
@@ -351,27 +384,39 @@
     return typeof fn === 'function' ? fn(...args) : key;
   }
   let CUSTOM_CATEGORIES = [];
+  let CATEGORY_OVERRIDES = {};
   function allCategories() {
     return [
-      ...CATEGORIES.map((c) => ({ ...c, custom: false })),
+      ...CATEGORIES.map((c) => {
+        const ov = CATEGORY_OVERRIDES[c.id];
+        return ov ? { id: c.id, icon: ov.icon, custom: true } : { ...c, custom: false };
+      }),
       ...CUSTOM_CATEGORIES.map((c) => ({ ...c, custom: true })),
     ];
   }
-  function catName(id) {
+  function catNameRaw(id) {
+    const ov = CATEGORY_OVERRIDES[id];
+    if (ov) return ov.name;
     const custom = CUSTOM_CATEGORIES.find((c) => c.id === id);
-    if (custom) return escapeHtml(custom.name);
+    if (custom) return custom.name;
     return t('cat' + id.charAt(0).toUpperCase() + id.slice(1));
   }
-  function catIconEmoji(id) {
+  function catName(id) { return escapeHtml(catNameRaw(id)); }
+  function catIconRaw(id) {
+    const ov = CATEGORY_OVERRIDES[id];
+    if (ov) return ov.icon;
     if (CAT_EMOJI[id]) return CAT_EMOJI[id];
     const custom = CUSTOM_CATEGORIES.find((c) => c.id === id);
-    return custom ? escapeHtml(custom.icon) : '📦';
+    return custom ? custom.icon : '📦';
   }
+  function catIconEmoji(id) { return escapeHtml(catIconRaw(id)); }
+  function isBuiltInCat(id) { return CATEGORIES.some((c) => c.id === id); }
   async function fetchCustomCategories() {
     try {
       const data = await api('GET', '/api/categories');
       CUSTOM_CATEGORIES = data.items || [];
-    } catch (e) { CUSTOM_CATEGORIES = []; }
+      CATEGORY_OVERRIDES = data.overrides || {};
+    } catch (e) { CUSTOM_CATEGORIES = []; CATEGORY_OVERRIDES = {}; }
   }
   function cityLabel(city) {
     if (!city) return t('allMontenegro');
@@ -518,7 +563,38 @@
         renderChips(); renderFeed();
       });
     });
+    renderPinnedNotice();
   }
+
+  // ---------- Закреплённые объявления администрации ----------
+  let ACTIVE_NOTICES = [];
+  async function fetchNotices() {
+    try {
+      const data = await api('GET', '/api/notices');
+      ACTIVE_NOTICES = data.items || [];
+    } catch (e) { ACTIVE_NOTICES = []; }
+  }
+  function renderPinnedNotice() {
+    const el = document.getElementById('pinnedNotice');
+    const textEl = document.getElementById('pinnedNoticeText');
+    const match = ACTIVE_NOTICES.find((n) => {
+      if (localStorage.getItem('dismissedNotice_' + n.id)) return false;
+      if (n.scope === 'feed') return true;
+      if (n.scope === 'category') return n.categoryId === activeCat;
+      if (n.scope === 'both') return !activeCat || n.categoryId === activeCat;
+      return false;
+    });
+    if (!match) { el.style.display = 'none'; return; }
+    textEl.textContent = match.text;
+    el.style.display = 'flex';
+    el.dataset.noticeId = match.id;
+  }
+  document.getElementById('pinnedNoticeClose').addEventListener('click', () => {
+    const el = document.getElementById('pinnedNotice');
+    const noticeId = el.dataset.noticeId;
+    if (noticeId) localStorage.setItem('dismissedNotice_' + noticeId, '1');
+    el.style.display = 'none';
+  });
 
   function updateFilterIndicator() {
     const active = sortMode !== 'default' || priceMin !== null || priceMax !== null;
@@ -1400,6 +1476,7 @@
     if (adminTab === 'reports') return renderAdminReports();
     if (adminTab === 'ads') return renderAdminAds();
     if (adminTab === 'cats') return renderAdminCats();
+    if (adminTab === 'notices') return renderAdminNotices();
   }
 
   async function renderAdminListings() {
@@ -1472,6 +1549,8 @@
   }
 
   async function renderAdminUsers() {
+    document.getElementById('adminUsersListWrap').style.display = 'block';
+    document.getElementById('adminUserDetail').style.display = 'none';
     const list = document.getElementById('adminUsersList');
     const empty = document.getElementById('adminUsersEmpty');
     try {
@@ -1479,16 +1558,103 @@
       if (data.items.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; return; }
       empty.style.display = 'none';
       list.innerHTML = data.items.map(u => `
-        <div class="admin-userrow">
+        <div class="admin-userrow" style="cursor:pointer" data-open-user="${escapeHtml(u.id)}">
           <div class="av">${escapeHtml((u.name || '?').charAt(0).toUpperCase())}</div>
           <div class="info">
-            <div class="t">${escapeHtml(u.name)}${u.banned ? ' 🚫' : ''}</div>
+            <div class="t">${escapeHtml(u.name)}${u.banned ? ' 🚫' : ''}${u.muted ? ' 🔇' : ''}</div>
             <div class="sub">${u.username ? '@' + escapeHtml(u.username) : t('admNoUsername')}</div>
           </div>
           <div class="count">${tf('admListingsCount', u.listingsCount)}</div>
         </div>`).join('');
+      list.querySelectorAll('[data-open-user]').forEach(row => {
+        row.addEventListener('click', () => { haptic('light'); openAdminUserDetail(row.getAttribute('data-open-user')); });
+      });
     } catch (err) { showToast(err.message); }
   }
+
+  async function openAdminUserDetail(uid) {
+    document.getElementById('adminUsersListWrap').style.display = 'none';
+    const detail = document.getElementById('adminUserDetail');
+    detail.style.display = 'block';
+    const head = document.getElementById('adminUserDetailHead');
+    const listingsEl = document.getElementById('adminUserDetailListings');
+    head.innerHTML = ''; listingsEl.innerHTML = '';
+    try {
+      const u = await api('GET', `/api/admin/users/${uid}`);
+      head.innerHTML = `
+        <div class="admin-userrow">
+          <div class="av">${escapeHtml((u.name || '?').charAt(0).toUpperCase())}</div>
+          <div class="info">
+            <div class="t">${escapeHtml(u.name)}${u.banned ? ' 🚫' : ''}${u.muted ? ' 🔇' : ''}</div>
+            <div class="sub">${u.username ? '@' + escapeHtml(u.username) : t('admNoUsername')}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn-secondary" style="margin:0;padding:8px 12px;font-size:12px" id="udBanBtn">${u.banned ? t('admUnbanBtn') : t('admBanBtn')}</button>
+          <button class="btn-secondary" style="margin:0;padding:8px 12px;font-size:12px" id="udMuteBtn">${u.muted ? t('admUnmuteBtn') : t('admMuteBtn')}</button>
+        </div>
+        <div class="section-title" style="margin-top:16px">${t('admUserListingsTitle')}</div>`;
+      if (u.listings.length === 0) {
+        listingsEl.innerHTML = `<div class="empty-state"><p>${t('admUserNoListings')}</p></div>`;
+      } else {
+        listingsEl.innerHTML = u.listings.map(l => `
+          <div class="admin-row" data-id="${l.id}">
+            <div class="thumb-sm">${l.photo ? `<img src="${l.photo}" alt="">` : (catIconEmoji(l.cat))}</div>
+            <div class="info">
+              <div class="t">${escapeHtml(l.title)}</div>
+              <div class="sub">${fmtPrice(l.price)} · ${escapeHtml(cityLabel(l.city))} · ${formatRelativeTime(l.createdAt)}</div>
+            </div>
+            <button class="admin-del-btn" data-admin-del-listing="${l.id}">${DEL_ICON_SVG}</button>
+          </div>`).join('');
+        listingsEl.querySelectorAll('[data-admin-del-listing]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-admin-del-listing');
+            if (!(await confirmAction(t('confirmDeleteListing')))) return;
+            try {
+              await api('DELETE', `/api/admin/listings/${id}`);
+              showToast(t('toastListingDeletedAdmin'));
+              haptic('medium');
+              renderAdminOverview();
+              openAdminUserDetail(uid);
+            } catch (err) { showToast(err.message); }
+          });
+        });
+      }
+      document.getElementById('udBanBtn').addEventListener('click', async () => {
+        try {
+          if (u.banned) {
+            if (!(await confirmAction(t('confirmUnban')))) return;
+            await api('POST', `/api/admin/users/${uid}/unban`);
+            showToast(t('toastUserUnbanned'));
+          } else {
+            if (!(await confirmAction(t('confirmBanUser')))) return;
+            await api('POST', `/api/admin/users/${uid}/ban`, {});
+            showToast(t('toastUserBanned'));
+          }
+          haptic('medium');
+          renderAdminOverview();
+          openAdminUserDetail(uid);
+        } catch (err) { showToast(err.message); }
+      });
+      document.getElementById('udMuteBtn').addEventListener('click', async () => {
+        try {
+          if (u.muted) {
+            if (!(await confirmAction(t('confirmUnmuteUser')))) return;
+            await api('POST', `/api/admin/users/${uid}/unmute`);
+            showToast(t('toastUserUnmuted'));
+          } else {
+            if (!(await confirmAction(t('confirmMuteUser')))) return;
+            await api('POST', `/api/admin/users/${uid}/mute`, {});
+            showToast(t('toastUserMuted'));
+          }
+          haptic('medium');
+          openAdminUserDetail(uid);
+        } catch (err) { showToast(err.message); }
+      });
+    } catch (err) { showToast(err.message); }
+  }
+
+  document.getElementById('adminUserDetailBack').addEventListener('click', () => { renderAdminUsers(); });
 
   async function renderAdminBanned() {
     const list = document.getElementById('adminBannedList');
@@ -1661,10 +1827,43 @@
   }
 
   // ---------- Admin: categories ----------
+  let editingCatId = null;
+  function cancelCatEdit() {
+    editingCatId = null;
+    const idInput = document.getElementById('catIdInput');
+    idInput.value = ''; idInput.disabled = false;
+    document.getElementById('catNameInput').value = '';
+    document.getElementById('catIconInput').value = '';
+    document.getElementById('catSubmitBtn').textContent = t('catAddBtn');
+    document.getElementById('catCancelEditBtn').style.display = 'none';
+  }
+  function startCatEdit(catId) {
+    editingCatId = catId;
+    const idInput = document.getElementById('catIdInput');
+    idInput.value = catId; idInput.disabled = true;
+    document.getElementById('catNameInput').value = catNameRaw(catId);
+    document.getElementById('catIconInput').value = catIconRaw(catId);
+    document.getElementById('catSubmitBtn').textContent = t('catSaveBtn');
+    document.getElementById('catCancelEditBtn').style.display = 'inline-block';
+  }
+  document.getElementById('catCancelEditBtn').addEventListener('click', cancelCatEdit);
   document.getElementById('catSubmitBtn').addEventListener('click', async () => {
-    const id = document.getElementById('catIdInput').value.trim().toLowerCase();
     const name = document.getElementById('catNameInput').value.trim();
     const icon = document.getElementById('catIconInput').value.trim();
+    if (editingCatId) {
+      if (!name || !icon) { showToast(t('toastCatNeedFields')); return; }
+      try {
+        await api('PATCH', `/api/admin/categories/${editingCatId}`, { name, icon });
+        showToast(t('toastCatSaved'));
+        haptic('medium');
+        cancelCatEdit();
+        await fetchCustomCategories();
+        renderAdminCats();
+        renderChips(); renderCategories();
+      } catch (err) { showToast(err.message); }
+      return;
+    }
+    const id = document.getElementById('catIdInput').value.trim().toLowerCase();
     if (!id || !name || !icon) { showToast(t('toastCatNeedFields')); return; }
     try {
       await api('POST', '/api/admin/categories', { id, name, icon });
@@ -1679,22 +1878,34 @@
     } catch (err) { showToast(err.message); }
   });
 
+  const DEL_ICON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2m-9 0 1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg>';
+
   async function renderAdminCats() {
     const list = document.getElementById('adminCatsList');
-    const empty = document.getElementById('adminCatsEmpty');
-    if (CUSTOM_CATEGORIES.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; return; }
-    empty.style.display = 'none';
-    list.innerHTML = CUSTOM_CATEGORIES.map(c => `
+    const cats = allCategories();
+    list.innerHTML = cats.map(c => {
+      const builtIn = isBuiltInCat(c.id);
+      const overridden = builtIn && !!CATEGORY_OVERRIDES[c.id];
+      const iconHtml = c.custom ? `<span style="font-size:20px">${escapeHtml(c.icon)}</span>` : c.icon;
+      const rightBtns = builtIn
+        ? (overridden ? `<button class="admin-del-btn" data-reset-cat="${c.id}">↺</button>` : '')
+        : `<button class="admin-del-btn" data-del-cat="${c.id}">${DEL_ICON_SVG}</button>`;
+      return `
       <div class="admin-row" data-id="${c.id}">
-        <div class="thumb-sm"><span style="font-size:20px">${c.icon}</span></div>
+        <div class="thumb-sm">${iconHtml}</div>
         <div class="info">
-          <div class="t">${escapeHtml(c.name)}</div>
+          <div class="t">${catName(c.id)}</div>
           <div class="sub">${escapeHtml(c.id)}</div>
         </div>
-        <button class="admin-del-btn" data-del-cat="${c.id}">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2m-9 0 1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg>
-        </button>
-      </div>`).join('');
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="btn-secondary" style="margin:0;padding:7px 10px;font-size:11.5px" data-edit-cat="${c.id}">${t('admEditBtn')}</button>
+          ${rightBtns}
+        </div>
+      </div>`;
+    }).join('');
+    list.querySelectorAll('[data-edit-cat]').forEach(btn => {
+      btn.addEventListener('click', () => { startCatEdit(btn.getAttribute('data-edit-cat')); haptic('light'); });
+    });
     list.querySelectorAll('[data-del-cat]').forEach(btn => {
       btn.addEventListener('click', async () => {
         if (!(await confirmAction(t('confirmDeleteCat')))) return;
@@ -1708,6 +1919,82 @@
         } catch (err) { showToast(err.message); }
       });
     });
+    list.querySelectorAll('[data-reset-cat]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!(await confirmAction(t('confirmResetCat')))) return;
+        try {
+          await api('DELETE', `/api/admin/categories/${btn.getAttribute('data-reset-cat')}`);
+          showToast(t('toastCatReset'));
+          haptic('medium');
+          await fetchCustomCategories();
+          renderAdminCats();
+          renderChips(); renderCategories();
+        } catch (err) { showToast(err.message); }
+      });
+    });
+  }
+
+  // ---------- Admin: pinned site notices ----------
+  function populateNoticeCategorySelect() {
+    const sel = document.getElementById('noticeCategoryInput');
+    sel.innerHTML = allCategories().map((c) => `<option value="${escapeHtml(c.id)}">${catName(c.id)}</option>`).join('');
+  }
+  function updateNoticeCategoryFieldVisibility() {
+    const scope = document.getElementById('noticeScopeInput').value;
+    document.getElementById('noticeCategoryField').style.display = scope === 'feed' ? 'none' : 'block';
+  }
+  document.getElementById('noticeScopeInput').addEventListener('change', updateNoticeCategoryFieldVisibility);
+  document.getElementById('noticeSubmitBtn').addEventListener('click', async () => {
+    const text = document.getElementById('noticeTextInput').value.trim();
+    const scope = document.getElementById('noticeScopeInput').value;
+    const categoryId = document.getElementById('noticeCategoryInput').value;
+    const days = parseInt(document.getElementById('noticeDaysInput').value, 10) || 0;
+    if (!text) { showToast(t('toastNoticeNeedFields')); return; }
+    try {
+      await api('POST', '/api/admin/notices', { text, scope, categoryId, days });
+      showToast(t('toastNoticeAdded'));
+      haptic('medium');
+      document.getElementById('noticeTextInput').value = '';
+      document.getElementById('noticeDaysInput').value = '0';
+      renderAdminNotices();
+      await fetchNotices();
+      renderPinnedNotice();
+    } catch (err) { showToast(err.message); }
+  });
+
+  async function renderAdminNotices() {
+    populateNoticeCategorySelect();
+    updateNoticeCategoryFieldVisibility();
+    const list = document.getElementById('adminNoticesList');
+    const empty = document.getElementById('adminNoticesEmpty');
+    try {
+      const data = await api('GET', '/api/admin/notices');
+      if (data.items.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; return; }
+      empty.style.display = 'none';
+      const scopeLabel = { feed: t('noticeScopeFeed'), category: t('noticeScopeCategory'), both: t('noticeScopeBoth') };
+      list.innerHTML = data.items.map(n => `
+        <div class="admin-row" data-id="${n.id}">
+          <div class="thumb-sm">📌</div>
+          <div class="info">
+            <div class="txt">${escapeHtml(n.text)}</div>
+            <div class="sub">${scopeLabel[n.scope] || n.scope}${n.categoryId ? ' · ' + catName(n.categoryId) : ''} · ${formatRelativeTime(n.createdAt)}</div>
+          </div>
+          <button class="admin-del-btn" data-del-notice="${n.id}">${DEL_ICON_SVG}</button>
+        </div>`).join('');
+      list.querySelectorAll('[data-del-notice]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!(await confirmAction(t('confirmDeleteNotice')))) return;
+          try {
+            await api('DELETE', `/api/admin/notices/${btn.getAttribute('data-del-notice')}`);
+            showToast(t('toastNoticeDeleted'));
+            haptic('medium');
+            renderAdminNotices();
+            await fetchNotices();
+            renderPinnedNotice();
+          } catch (err) { showToast(err.message); }
+        });
+      });
+    } catch (err) { showToast(err.message); }
   }
 
   document.getElementById('adminEntryBtn').addEventListener('click', () => { haptic('light'); openAdmin(); });
@@ -1718,7 +2005,7 @@
       adminTab = el.getAttribute('data-admtab');
       document.querySelectorAll('#adminTabs .chip').forEach(c => c.classList.remove('active'));
       el.classList.add('active');
-      ['listings', 'reviews', 'users', 'banned', 'reports', 'ads', 'cats'].forEach(tab => {
+      ['listings', 'reviews', 'users', 'banned', 'reports', 'ads', 'cats', 'notices'].forEach(tab => {
         document.getElementById('adminPane-' + tab).style.display = tab === adminTab ? 'block' : 'none';
       });
       renderAdminTab();
@@ -1795,6 +2082,7 @@
     }
 
     await fetchCustomCategories();
+    await fetchNotices();
     setFormCat(CATEGORIES[0].id);
     renderChips();
     updateFilterIndicator();

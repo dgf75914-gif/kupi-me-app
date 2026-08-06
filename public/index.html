@@ -680,6 +680,10 @@
   .theme-opt span{font-size:12.5px;font-weight:600;}
 
   /* ad banner */
+  .pinned-notice{display:flex;align-items:flex-start;gap:8px;background:var(--primary-tint);border:1px solid var(--primary);border-radius:var(--radius-md);padding:10px 12px;margin-bottom:12px;}
+  .pinned-notice .pin-icon{font-size:14px;line-height:1.4;}
+  .pinned-notice .pin-text{flex:1;font-size:13px;line-height:1.4;color:var(--ink);word-break:break-word;}
+  .pinned-notice .pin-close{flex-shrink:0;background:none;border:none;color:var(--ink-faint);padding:2px;cursor:pointer;display:flex;}
   .ad-banner{position:relative;border-radius:var(--radius-md);overflow:hidden;margin-bottom:14px;cursor:pointer;box-shadow:var(--shadow-card);border:1px solid var(--line);}
   .ad-banner img{width:100%;display:block;aspect-ratio:16/6;object-fit:cover;}
   .ad-tag{position:absolute;bottom:6px;right:8px;background:rgba(14,34,51,0.6);color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:6px;letter-spacing:.05em;text-transform:uppercase;}
@@ -770,6 +774,13 @@
 
     <!-- FEED -->
     <section class="screen active" id="screen-feed">
+      <div class="pinned-notice" id="pinnedNotice" style="display:none">
+        <span class="pin-icon">📌</span>
+        <span class="pin-text" id="pinnedNoticeText"></span>
+        <button type="button" class="pin-close" id="pinnedNoticeClose">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
       <div class="ad-banner" id="adBanner" style="display:none">
         <img id="adBannerImg" alt="">
         <span class="ad-tag" data-i18n="adTag">Реклама</span>
@@ -977,6 +988,7 @@
         <div class="chip" data-admtab="reports" data-i18n="admTabReports">Жалобы</div>
         <div class="chip" data-admtab="ads" data-i18n="admTabAds">Реклама</div>
         <div class="chip" data-admtab="cats" data-i18n="admTabCats">Категории</div>
+        <div class="chip" data-admtab="notices" data-i18n="admTabNotices">Объявления сайта</div>
       </div>
 
       <div id="adminPane-listings">
@@ -1002,11 +1014,18 @@
       </div>
 
       <div id="adminPane-users" style="display:none">
-        <div id="adminUsersList"></div>
-        <div class="empty-state" id="adminUsersEmpty" style="display:none">
-          <div class="glyph">👤</div>
-          <h3 data-i18n="admUsersEmptyH">Пользователей пока нет</h3>
-          <p data-i18n="admUsersEmptyP">Здесь появятся все, кто открывал приложение.</p>
+        <div id="adminUsersListWrap">
+          <div id="adminUsersList"></div>
+          <div class="empty-state" id="adminUsersEmpty" style="display:none">
+            <div class="glyph">👤</div>
+            <h3 data-i18n="admUsersEmptyH">Пользователей пока нет</h3>
+            <p data-i18n="admUsersEmptyP">Здесь появятся все, кто открывал приложение.</p>
+          </div>
+        </div>
+        <div id="adminUserDetail" style="display:none">
+          <button type="button" class="btn-secondary" id="adminUserDetailBack" style="margin:0 0 12px">← <span data-i18n="admBackToList">Назад к списку</span></button>
+          <div id="adminUserDetailHead"></div>
+          <div id="adminUserDetailListings" style="margin-top:14px"></div>
         </div>
       </div>
 
@@ -1060,13 +1079,43 @@
             <label data-i18n="catIconLabel">Эмодзи-значок</label>
             <input type="text" id="catIconInput" placeholder="⚽">
           </div>
-          <button class="btn-primary" id="catSubmitBtn" style="margin-top:12px" data-i18n="catAddBtn">Добавить категорию</button>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn-primary" id="catSubmitBtn" style="margin:0;flex:1" data-i18n="catAddBtn">Добавить категорию</button>
+            <button class="btn-secondary" id="catCancelEditBtn" style="margin:0;display:none" data-i18n="catCancelBtn">Отмена</button>
+          </div>
         </div>
         <div id="adminCatsList" style="margin-top:14px"></div>
-        <div class="empty-state" id="adminCatsEmpty" style="display:none">
-          <div class="glyph">🗂️</div>
-          <h3 data-i18n="admCatsEmptyH">Своих категорий нет</h3>
-          <p data-i18n="admCatsEmptyP">Базовые 8 категорий менять нельзя, но можно добавить свои.</p>
+      </div>
+
+      <div id="adminPane-notices" style="display:none">
+        <div class="admin-row" style="flex-direction:column;align-items:stretch">
+          <div class="field" style="margin-bottom:10px">
+            <label data-i18n="noticeTextLabel">Текст объявления</label>
+            <textarea id="noticeTextInput" rows="3" data-i18n-ph="noticeTextPh" placeholder="Например: С 1 сентября действуют новые правила размещения объявлений…"></textarea>
+          </div>
+          <div class="field" style="margin-bottom:10px">
+            <label data-i18n="noticeScopeLabel">Где показывать</label>
+            <select id="noticeScopeInput">
+              <option value="feed" data-i18n="noticeScopeFeed">В общей ленте</option>
+              <option value="category" data-i18n="noticeScopeCategory">В категории</option>
+              <option value="both" data-i18n="noticeScopeBoth">И в ленте, и в категории</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:10px" id="noticeCategoryField">
+            <label data-i18n="noticeCategoryLabel">Категория</label>
+            <select id="noticeCategoryInput"></select>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label data-i18n="noticeDaysLabel">Срок показа, дней (0 — бессрочно)</label>
+            <input type="number" id="noticeDaysInput" min="0" max="365" value="0">
+          </div>
+          <button class="btn-primary" id="noticeSubmitBtn" style="margin-top:12px" data-i18n="noticeAddBtn">Опубликовать объявление</button>
+        </div>
+        <div id="adminNoticesList" style="margin-top:14px"></div>
+        <div class="empty-state" id="adminNoticesEmpty" style="display:none">
+          <div class="glyph">📌</div>
+          <h3 data-i18n="admNoticesEmptyH">Объявлений нет</h3>
+          <p data-i18n="admNoticesEmptyP">Здесь появятся закреплённые объявления администрации.</p>
         </div>
       </div>
     </section>

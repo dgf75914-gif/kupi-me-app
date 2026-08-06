@@ -297,6 +297,7 @@ async function handleApi(req, res, pathname, query) {
 
   if (pathname === '/api/listings' && req.method === 'POST') {
     if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    if (db.isMuted(auth.user.id)) return sendError(res, 403, 'Администратор временно ограничил вам публикацию объявлений');
     const body = await readJSONBody(req);
     const validated = validateListingInput(body);
     if (validated.error) return sendError(res, 400, validated.error);
@@ -408,7 +409,11 @@ async function handleApi(req, res, pathname, query) {
   }
 
   if (pathname === '/api/categories' && req.method === 'GET') {
-    return sendJSON(res, 200, { items: db.listCustomCategories() });
+    return sendJSON(res, 200, { items: db.listCustomCategories(), overrides: db.listCategoryOverrides() });
+  }
+
+  if (pathname === '/api/notices' && req.method === 'GET') {
+    return sendJSON(res, 200, { items: db.listActiveNotices().map((n) => ({ id: n.id, text: n.text, scope: n.scope, categoryId: n.categoryId })) });
   }
 
   if (pathname === '/api/ads' && req.method === 'GET') {
@@ -496,10 +501,21 @@ async function handleApi(req, res, pathname, query) {
 
     if (pathname === '/api/admin/users' && req.method === 'GET') {
       const items = db.listAllUsers()
-        .map((u) => ({ id: u.id, name: u.name, username: u.username, listingsCount: db.countListingsBySeller(u.id), banned: db.isBanned(u.id) }))
+        .map((u) => ({ id: u.id, name: u.name, username: u.username, listingsCount: db.countListingsBySeller(u.id), banned: db.isBanned(u.id), muted: db.isMuted(u.id) }))
         .sort((a, b) => b.listingsCount - a.listingsCount)
         .slice(0, 300);
       return sendJSON(res, 200, { items });
+    }
+
+    const adminUserDetailMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)$/);
+    if (adminUserDetailMatch && req.method === 'GET') {
+      const u = db.getUser(adminUserDetailMatch[1]);
+      if (!u) return sendError(res, 404, 'Пользователь не найден');
+      const listings = db.listListings().filter((l) => l.sellerId === u.id).sort((a, b) => b.createdAt - a.createdAt);
+      return sendJSON(res, 200, {
+        id: u.id, name: u.name, username: u.username, banned: db.isBanned(u.id), muted: db.isMuted(u.id),
+        listings: listings.map((l) => ({ id: l.id, title: l.title, cat: l.cat, price: l.price, city: l.city, createdAt: l.createdAt, photo: (l.photos && l.photos[0]) || null })),
+      });
     }
 
     if (pathname === '/api/admin/banned' && req.method === 'GET') {
@@ -510,10 +526,36 @@ async function handleApi(req, res, pathname, query) {
       return sendJSON(res, 200, { items });
     }
 
+    const banMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/ban$/);
+    if (banMatch && req.method === 'POST') {
+      const targetId = banMatch[1];
+      if (isAdmin({ id: targetId, username: (db.getUser(targetId) || {}).username })) {
+        return sendError(res, 400, 'Нельзя заблокировать администратора');
+      }
+      const body = await readJSONBody(req).catch(() => ({}));
+      db.banUser(targetId, String((body && body.reason) || 'Заблокирован администратором').slice(0, 300));
+      return sendJSON(res, 200, { ok: true });
+    }
+
     const unbanMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/unban$/);
     if (unbanMatch && req.method === 'POST') {
       const ok = db.unbanUser(unbanMatch[1]);
       if (!ok) return sendError(res, 404, 'Пользователь не в блокировке');
+      return sendJSON(res, 200, { ok: true });
+    }
+
+    const muteMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/mute$/);
+    if (muteMatch && req.method === 'POST') {
+      const targetId = muteMatch[1];
+      const body = await readJSONBody(req).catch(() => ({}));
+      db.muteUser(targetId, String((body && body.reason) || 'Ограничен администратором').slice(0, 300));
+      return sendJSON(res, 200, { ok: true });
+    }
+
+    const unmuteMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/unmute$/);
+    if (unmuteMatch && req.method === 'POST') {
+      const ok = db.unmuteUser(unmuteMatch[1]);
+      if (!ok) return sendError(res, 404, 'Пользователь не ограничен');
       return sendJSON(res, 200, { ok: true });
     }
 
@@ -531,9 +573,63 @@ async function handleApi(req, res, pathname, query) {
     }
 
     const catMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)$/);
+    if (catMatch && req.method === 'PATCH') {
+      const catId = catMatch[1];
+      const body = await readJSONBody(req);
+      const name = String(body.name || '').trim();
+      const icon = String(body.icon || '').trim();
+      if (name.length < 2 || name.length > 40) return sendError(res, 400, 'Название категории должно быть от 2 до 40 символов');
+      if (!icon || icon.length > 8) return sendError(res, 400, 'Укажите один эмодзи-значок для категории');
+      if (db.getCustomCategory(catId)) {
+        const cat = db.updateCustomCategory(catId, { name, icon });
+        return sendJSON(res, 200, cat);
+      }
+      if (CATEGORIES.includes(catId)) {
+        const override = db.setCategoryOverride(catId, { name, icon });
+        return sendJSON(res, 200, { id: catId, ...override });
+      }
+      return sendError(res, 404, 'Категория не найдена');
+    }
+
     if (catMatch && req.method === 'DELETE') {
-      const ok = db.deleteCustomCategory(catMatch[1]);
-      if (!ok) return sendError(res, 404, 'Категория не найдена');
+      const catId = catMatch[1];
+      if (db.getCustomCategory(catId)) {
+        db.deleteCustomCategory(catId);
+        return sendJSON(res, 200, { ok: true });
+      }
+      if (CATEGORIES.includes(catId)) {
+        const ok = db.deleteCategoryOverride(catId);
+        if (!ok) return sendError(res, 404, 'У этой категории нет изменений для сброса');
+        return sendJSON(res, 200, { ok: true });
+      }
+      return sendError(res, 404, 'Категория не найдена');
+    }
+
+    if (pathname === '/api/admin/notices' && req.method === 'GET') {
+      return sendJSON(res, 200, { items: db.listActiveNotices() });
+    }
+
+    if (pathname === '/api/admin/notices' && req.method === 'POST') {
+      const body = await readJSONBody(req);
+      const text = String(body.text || '').trim();
+      const scope = String(body.scope || '');
+      const categoryId = String(body.categoryId || '').trim().toLowerCase();
+      const days = Number(body.days) || 0;
+      if (!text || text.length > 300) return sendError(res, 400, 'Текст объявления обязателен и не должен превышать 300 символов');
+      if (!['feed', 'category', 'both'].includes(scope)) return sendError(res, 400, 'Некорректная область показа');
+      if (scope !== 'feed') {
+        if (!CATEGORIES.includes(categoryId) && !db.getCustomCategory(categoryId)) return sendError(res, 400, 'Укажите существующую категорию');
+      }
+      if (days < 0 || days > 365) return sendError(res, 400, 'Срок должен быть от 0 (бессрочно) до 365 дней');
+      const expiresAt = days > 0 ? Date.now() + days * 86400000 : null;
+      const notice = db.createNotice({ text, scope, categoryId: scope !== 'feed' ? categoryId : null, expiresAt });
+      return sendJSON(res, 201, notice);
+    }
+
+    const noticeMatch = pathname.match(/^\/api\/admin\/notices\/([^/]+)$/);
+    if (noticeMatch && req.method === 'DELETE') {
+      const ok = db.deleteNotice(noticeMatch[1]);
+      if (!ok) return sendError(res, 404, 'Объявление не найдено');
       return sendJSON(res, 200, { ok: true });
     }
 
@@ -611,6 +707,7 @@ async function handleApi(req, res, pathname, query) {
 
   if (pathname === '/api/reviews' && req.method === 'POST') {
     if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    if (db.isMuted(auth.user.id)) return sendError(res, 403, 'Администратор временно ограничил вам публикацию отзывов');
     const body = await readJSONBody(req);
     const listingId = String(body.listingId || '');
     const rating = Number(body.rating);
