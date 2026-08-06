@@ -29,12 +29,14 @@ const { CATEGORIES, CITIES, seedIfNeeded } = require('./lib/seed');
 const { checkContent } = require('./lib/moderation');
 const notify = require('./lib/notify');
 const photoStore = require('./lib/photoStore');
+const telegramBot = require('./lib/telegramBot');
 
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const DEV_MODE = process.env.DEV_MODE === 'true';
 const SEED_DEMO_DATA = process.env.SEED_DEMO_DATA === 'true';
 const STORAGE_CHAT_ID = process.env.STORAGE_CHAT_ID || '';
+const WEBAPP_URL = process.env.WEBAPP_URL || '';
 
 if (!BOT_TOKEN && !DEV_MODE) {
   console.error('BOT_TOKEN не задан в .env. Без него сервер не сможет проверять подпись Telegram и откажется запускаться (кроме DEV_MODE=true для локальной разработки).');
@@ -680,6 +682,7 @@ const server = http.createServer((req, res) => {
 (async () => {
   await db.init();
   if (SEED_DEMO_DATA) seedIfNeeded(db);
+  telegramBot.startPolling(BOT_TOKEN, WEBAPP_URL);
   server.listen(PORT, () => {
     console.log(`[server] kupi.me запущен на порту ${PORT} (DEV_MODE=${DEV_MODE}, SEED_DEMO_DATA=${SEED_DEMO_DATA})`);
   });
