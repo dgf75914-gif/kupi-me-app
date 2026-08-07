@@ -120,7 +120,7 @@
       editTitle: 'Редактировать объявление', submitEdit: 'Сохранить изменения',
       reportSheetTitle: 'Пожаловаться на объявление', reportCommentLabel: 'Комментарий (необязательно)', reportCommentPh: 'Опишите проблему подробнее…', submitReportBtn: 'Отправить жалобу',
       reportReasonSpam: 'Спам или реклама', reportReasonProhibited: 'Запрещённый товар/услуга', reportReasonFraud: 'Похоже на мошенничество', reportReasonWrongCategory: 'Неверная категория', reportReasonOther: 'Другое',
-      admTabReports: 'Жалобы', admTabAds: 'Реклама', admStatReports: 'Жалоб',
+      admTabReports: 'Жалобы', admTabAds: 'Реклама', admStatReports: 'Жалоб', admStatOnline: 'Сейчас онлайн', admOnlineTag: 'онлайн',
       admReportsEmptyH: 'Жалоб нет', admReportsEmptyP: 'Жалобы пользователей на объявления появятся здесь.',
       admReporterLabel: 'От', admReasonLabel: 'Причина', admDismissBtn: 'Отклонить',
       admAdsEmptyH: 'Баннеров нет', admAdsEmptyP: 'Добавьте первый рекламный баннер выше.',
@@ -210,7 +210,7 @@
       editTitle: 'Edit listing', submitEdit: 'Save changes',
       reportSheetTitle: 'Report this listing', reportCommentLabel: 'Comment (optional)', reportCommentPh: 'Describe the issue in more detail…', submitReportBtn: 'Send report',
       reportReasonSpam: 'Spam or advertising', reportReasonProhibited: 'Prohibited item/service', reportReasonFraud: 'Looks like fraud', reportReasonWrongCategory: 'Wrong category', reportReasonOther: 'Other',
-      admTabReports: 'Reports', admTabAds: 'Ads', admStatReports: 'Reports',
+      admTabReports: 'Reports', admTabAds: 'Ads', admStatReports: 'Reports', admStatOnline: 'Online now', admOnlineTag: 'online',
       admReportsEmptyH: 'No reports', admReportsEmptyP: "Users' reports on listings will appear here.",
       admReporterLabel: 'From', admReasonLabel: 'Reason', admDismissBtn: 'Dismiss',
       admAdsEmptyH: 'No banners', admAdsEmptyP: 'Add your first ad banner above.',
@@ -300,7 +300,7 @@
       editTitle: 'Izmijeni oglas', submitEdit: 'Sačuvaj izmjene',
       reportSheetTitle: 'Prijavi ovaj oglas', reportCommentLabel: 'Komentar (opciono)', reportCommentPh: 'Detaljnije opišite problem…', submitReportBtn: 'Pošalji prijavu',
       reportReasonSpam: 'Spam ili reklama', reportReasonProhibited: 'Zabranjen proizvod/usluga', reportReasonFraud: 'Izgleda kao prevara', reportReasonWrongCategory: 'Pogrešna kategorija', reportReasonOther: 'Drugo',
-      admTabReports: 'Prijave', admTabAds: 'Oglašavanje', admStatReports: 'Prijava',
+      admTabReports: 'Prijave', admTabAds: 'Oglašavanje', admStatReports: 'Prijava', admStatOnline: 'Trenutno online', admOnlineTag: 'online',
       admReportsEmptyH: 'Nema prijava', admReportsEmptyP: 'Prijave korisnika na oglase pojaviće se ovdje.',
       admReporterLabel: 'Od', admReasonLabel: 'Razlog', admDismissBtn: 'Odbaci',
       admAdsEmptyH: 'Nema banera', admAdsEmptyP: 'Dodajte prvi reklamni baner iznad.',
@@ -1465,6 +1465,7 @@
       document.getElementById('admStatReviews').textContent = data.reviewsCount;
       document.getElementById('admStatPending').textContent = data.pendingDealsCount;
       document.getElementById('admStatReports').textContent = data.reportsCount;
+      document.getElementById('admStatOnline').textContent = data.onlineCount;
     } catch (err) { showToast(err.message); }
   }
 
@@ -1559,7 +1560,7 @@
       empty.style.display = 'none';
       list.innerHTML = data.items.map(u => `
         <div class="admin-userrow" style="cursor:pointer" data-open-user="${escapeHtml(u.id)}">
-          <div class="av">${escapeHtml((u.name || '?').charAt(0).toUpperCase())}</div>
+          <div class="av" style="position:relative">${escapeHtml((u.name || '?').charAt(0).toUpperCase())}${u.online ? '<span style="position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#3BC172;border:2px solid var(--surface)" title="' + escapeHtml(t('admOnlineTag')) + '"></span>' : ''}</div>
           <div class="info">
             <div class="t">${escapeHtml(u.name)}${u.banned ? ' 🚫' : ''}${u.muted ? ' 🔇' : ''}</div>
             <div class="sub">${u.username ? '@' + escapeHtml(u.username) : t('admNoUsername')}</div>
@@ -1583,9 +1584,9 @@
       const u = await api('GET', `/api/admin/users/${uid}`);
       head.innerHTML = `
         <div class="admin-userrow">
-          <div class="av">${escapeHtml((u.name || '?').charAt(0).toUpperCase())}</div>
+          <div class="av" style="position:relative">${escapeHtml((u.name || '?').charAt(0).toUpperCase())}${u.online ? '<span style="position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#3BC172;border:2px solid var(--surface)" title="' + escapeHtml(t('admOnlineTag')) + '"></span>' : ''}</div>
           <div class="info">
-            <div class="t">${escapeHtml(u.name)}${u.banned ? ' 🚫' : ''}${u.muted ? ' 🔇' : ''}</div>
+            <div class="t">${escapeHtml(u.name)}${u.banned ? ' 🚫' : ''}${u.muted ? ' 🔇' : ''}${u.online ? ' · <span style="color:#3BC172">' + escapeHtml(t('admOnlineTag')) + '</span>' : ''}</div>
             <div class="sub">${u.username ? '@' + escapeHtml(u.username) : t('admNoUsername')}</div>
           </div>
         </div>

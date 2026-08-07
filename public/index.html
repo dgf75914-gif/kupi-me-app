@@ -334,6 +334,7 @@
     color:var(--ink);
     outline:none;
   }
+  .field input::placeholder, .field textarea::placeholder{color:var(--ink-faint);opacity:1;}
   .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--primary);}
   .field textarea{resize:vertical;min-height:80px;}
   input[type="number"]::-webkit-inner-spin-button,
@@ -978,6 +979,7 @@
         <div class="admin-stat"><b id="admStatReviews">0</b><span data-i18n="admStatReviews">Отзывов</span></div>
         <div class="admin-stat"><b id="admStatPending">0</b><span data-i18n="admStatPending">Сделок ждут подтверждения</span></div>
         <div class="admin-stat"><b id="admStatReports">0</b><span data-i18n="admStatReports">Жалоб</span></div>
+        <div class="admin-stat"><b id="admStatOnline">0</b><span data-i18n="admStatOnline">Сейчас онлайн</span></div>
       </div>
 
       <div class="chips" id="adminTabs">

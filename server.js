@@ -291,7 +291,7 @@ async function handleApi(req, res, pathname, query) {
     const listing = db.getListing(listingMatch[1]);
     if (!listing) return sendError(res, 404, 'Объявление не найдено');
     const viewerId = auth.user ? auth.user.id : null;
-    if (listing.sellerId !== viewerId) db.incrementViews(listing.id);
+    if (listing.sellerId !== viewerId) db.recordView(listing.id, viewerId);
     return sendJSON(res, 200, await toDetail(listing, auth.user || null, query.get('lang')));
   }
 
@@ -450,7 +450,13 @@ async function handleApi(req, res, pathname, query) {
         pendingDealsCount: allPurchases.filter((p) => p.buyerConfirmed && !p.sellerConfirmed).length,
         completedDealsCount: allPurchases.filter((p) => p.buyerConfirmed && p.sellerConfirmed).length,
         reportsCount: db.listAllReports().length,
+        onlineCount: db.listOnlineUsers().length,
       });
+    }
+
+    if (pathname === '/api/admin/online' && req.method === 'GET') {
+      const items = db.listOnlineUsers().map((u) => ({ id: u.id, name: u.name, username: u.username, lastSeenAt: u.lastSeenAt }));
+      return sendJSON(res, 200, { items });
     }
 
     if (pathname === '/api/admin/listings' && req.method === 'GET') {
@@ -500,9 +506,10 @@ async function handleApi(req, res, pathname, query) {
     }
 
     if (pathname === '/api/admin/users' && req.method === 'GET') {
+      const onlineIds = new Set(db.listOnlineUsers().map((u) => u.id));
       const items = db.listAllUsers()
-        .map((u) => ({ id: u.id, name: u.name, username: u.username, listingsCount: db.countListingsBySeller(u.id), banned: db.isBanned(u.id), muted: db.isMuted(u.id) }))
-        .sort((a, b) => b.listingsCount - a.listingsCount)
+        .map((u) => ({ id: u.id, name: u.name, username: u.username, listingsCount: db.countListingsBySeller(u.id), banned: db.isBanned(u.id), muted: db.isMuted(u.id), online: onlineIds.has(u.id) }))
+        .sort((a, b) => (b.online - a.online) || (b.listingsCount - a.listingsCount))
         .slice(0, 300);
       return sendJSON(res, 200, { items });
     }
@@ -514,6 +521,7 @@ async function handleApi(req, res, pathname, query) {
       const listings = db.listListings().filter((l) => l.sellerId === u.id).sort((a, b) => b.createdAt - a.createdAt);
       return sendJSON(res, 200, {
         id: u.id, name: u.name, username: u.username, banned: db.isBanned(u.id), muted: db.isMuted(u.id),
+        online: db.listOnlineUsers().some((o) => o.id === u.id),
         listings: listings.map((l) => ({ id: l.id, title: l.title, cat: l.cat, price: l.price, city: l.city, createdAt: l.createdAt, photo: (l.photos && l.photos[0]) || null })),
       });
     }
