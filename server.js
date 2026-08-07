@@ -161,6 +161,15 @@ async function localize(listing, lang) {
   return result;
 }
 
+async function localizeCategoryName(catId, name, lang) {
+  if (!lang || !TRANSLATE_LANGS.includes(lang)) return name;
+  const cached = db.getCategoryNameTranslation(catId, lang);
+  if (cached) return cached;
+  const translated = await translateText(name, lang);
+  db.setCategoryNameTranslation(catId, lang, translated);
+  return translated;
+}
+
 // ---------- Сериализация объявлений ----------
 async function toCard(listing, viewerId, lang) {
   const { title } = await localize(listing, lang);
@@ -409,7 +418,16 @@ async function handleApi(req, res, pathname, query) {
   }
 
   if (pathname === '/api/categories' && req.method === 'GET') {
-    return sendJSON(res, 200, { items: db.listCustomCategories(), overrides: db.listCategoryOverrides() });
+    const lang = query.get('lang');
+    const items = await Promise.all(db.listCustomCategories().map(async (c) => ({
+      id: c.id, icon: c.icon, name: c.name, nameTranslated: await localizeCategoryName(c.id, c.name, lang),
+    })));
+    const overridesRaw = db.listCategoryOverrides();
+    const overrides = {};
+    for (const [catId, ov] of Object.entries(overridesRaw)) {
+      overrides[catId] = { icon: ov.icon, name: ov.name, nameTranslated: await localizeCategoryName(catId, ov.name, lang) };
+    }
+    return sendJSON(res, 200, { items, overrides });
   }
 
   if (pathname === '/api/notices' && req.method === 'GET') {

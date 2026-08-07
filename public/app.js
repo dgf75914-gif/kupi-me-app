@@ -401,7 +401,13 @@
     if (custom) return custom.name;
     return t('cat' + id.charAt(0).toUpperCase() + id.slice(1));
   }
-  function catName(id) { return escapeHtml(catNameRaw(id)); }
+  function catName(id) {
+    const ov = CATEGORY_OVERRIDES[id];
+    if (ov) return escapeHtml(ov.nameTranslated || ov.name);
+    const custom = CUSTOM_CATEGORIES.find((c) => c.id === id);
+    if (custom) return escapeHtml(custom.nameTranslated || custom.name);
+    return t('cat' + id.charAt(0).toUpperCase() + id.slice(1));
+  }
   function catIconRaw(id) {
     const ov = CATEGORY_OVERRIDES[id];
     if (ov) return ov.icon;
@@ -413,7 +419,7 @@
   function isBuiltInCat(id) { return CATEGORIES.some((c) => c.id === id); }
   async function fetchCustomCategories() {
     try {
-      const data = await api('GET', '/api/categories');
+      const data = await api('GET', `/api/categories?lang=${currentLang}`);
       CUSTOM_CATEGORIES = data.items || [];
       CATEGORY_OVERRIDES = data.overrides || {};
     } catch (e) { CUSTOM_CATEGORIES = []; CATEGORY_OVERRIDES = {}; }
@@ -2048,7 +2054,7 @@
     const wrap = document.getElementById('langOptions');
     wrap.innerHTML = LANGS.map(l => `<div class="city-option ${l.id === currentLang ? 'active' : ''}" data-lang="${l.id}">${l.label} ${l.id === currentLang ? '✓' : ''}</div>`).join('');
     wrap.querySelectorAll('.city-option').forEach(el => {
-      el.addEventListener('click', () => {
+      el.addEventListener('click', async () => {
         currentLang = el.getAttribute('data-lang');
         localStorage.setItem(LANG_STORAGE_KEY, currentLang);
         haptic('light');
@@ -2056,6 +2062,7 @@
         renderLangOptions();
         document.getElementById('cityLabel').textContent = cityLabel(activeCity);
         document.getElementById('f-city-label').textContent = cityLabel(formCity);
+        await fetchCustomCategories();
         setFormCat(formCat);
         refreshCurrentScreen();
         renderChips(); renderCategories(); renderFav();
