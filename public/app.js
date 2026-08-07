@@ -1665,7 +1665,7 @@
       if (data.items.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; return; }
       empty.style.display = 'none';
       list.innerHTML = data.items.map(b => `
-        <div class="admin-row" data-uid="${escapeHtml(b.userId)}">
+        <div class="admin-row" style="cursor:pointer" data-uid="${escapeHtml(b.userId)}">
           <div class="thumb-sm">🚫</div>
           <div class="info">
             <div class="t">${escapeHtml(b.name)}${b.username ? ' (@' + escapeHtml(b.username) + ')' : ''}</div>
@@ -1674,6 +1674,14 @@
           </div>
           <button class="btn-secondary" style="margin:0;padding:8px 12px;font-size:12px;white-space:nowrap" data-unban="${escapeHtml(b.userId)}">${t('admUnbanBtn')}</button>
         </div>`).join('');
+      list.querySelectorAll('.admin-row[data-uid]').forEach(row => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('[data-unban]')) return;
+          haptic('light');
+          switchAdminTab('users');
+          openAdminUserDetail(row.getAttribute('data-uid'));
+        });
+      });
       list.querySelectorAll('[data-unban]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const uid = btn.getAttribute('data-unban');
@@ -1998,17 +2006,20 @@
     } catch (err) { showToast(err.message); }
   }
 
+  function switchAdminTab(tab) {
+    adminTab = tab;
+    document.querySelectorAll('#adminTabs .chip').forEach(c => c.classList.toggle('active', c.getAttribute('data-admtab') === tab));
+    ['listings', 'reviews', 'users', 'banned', 'reports', 'ads', 'cats', 'notices'].forEach(t => {
+      document.getElementById('adminPane-' + t).style.display = t === tab ? 'block' : 'none';
+    });
+  }
+
   document.getElementById('adminEntryBtn').addEventListener('click', () => { haptic('light'); openAdmin(); });
   document.getElementById('adminBackBtn').addEventListener('click', closeAdmin);
   document.getElementById('adminTabs').querySelectorAll('.chip').forEach(el => {
     el.addEventListener('click', () => {
       haptic('light');
-      adminTab = el.getAttribute('data-admtab');
-      document.querySelectorAll('#adminTabs .chip').forEach(c => c.classList.remove('active'));
-      el.classList.add('active');
-      ['listings', 'reviews', 'users', 'banned', 'reports', 'ads', 'cats', 'notices'].forEach(tab => {
-        document.getElementById('adminPane-' + tab).style.display = tab === adminTab ? 'block' : 'none';
-      });
+      switchAdminTab(el.getAttribute('data-admtab'));
       renderAdminTab();
     });
   });
