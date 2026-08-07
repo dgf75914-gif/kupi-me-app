@@ -78,6 +78,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascri
 const PHOTO_URL_RE = /^\/(uploads\/[a-f0-9-]+\.(jpg|png|webp)|photo\/[A-Za-z0-9_-]{10,150})$/;
 const CATEGORY_ID_RE = /^[a-z][a-z0-9-]{1,29}$/;
 const MAX_PHOTOS = 6;
+const DAILY_LISTING_LIMIT = 7;
 const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
 
 function isSafeHttpUrl(str) {
@@ -190,8 +191,8 @@ async function toDetail(listing, viewer, lang) {
   const viewerId = viewer ? viewer.id : null;
   const seller = db.getUser(listing.sellerId) || { id: listing.sellerId, name: 'Продавец', username: '' };
   const isMine = !!viewerId && listing.sellerId === viewerId;
-  const rating = db.getSellerRating(listing.sellerId);
-  const reviews = db.listReviewsForSeller(listing.sellerId).map((r) => ({ author: r.author, rating: r.rating, text: r.text }));
+  const rating = db.getUserRating(listing.sellerId);
+  const reviews = db.listReviewsForUser(listing.sellerId).map((r) => ({ author: r.author, rating: r.rating, text: r.text }));
   const { title, desc } = await localize(listing, lang);
 
   const out = {
@@ -213,10 +214,21 @@ async function toDetail(listing, viewer, lang) {
   if (isMine) {
     out.incomingRequests = db.listPurchasesForListing(listing.id)
       .filter((p) => p.buyerConfirmed)
-      .map((p) => ({ buyerId: p.buyerId, buyerName: p.buyerName, sellerConfirmed: p.sellerConfirmed }));
+      .map((p) => ({
+        buyerId: p.buyerId,
+        buyerName: p.buyerName,
+        sellerConfirmed: p.sellerConfirmed,
+        canReview: p.sellerConfirmed && !db.hasReviewed(listing.id, listing.sellerId, p.buyerId),
+      }));
   } else if (viewerId) {
     const purchase = db.getPurchase(listing.id, viewerId);
-    if (purchase) out.purchase = { buyerConfirmed: purchase.buyerConfirmed, sellerConfirmed: purchase.sellerConfirmed };
+    if (purchase) {
+      out.purchase = {
+        buyerConfirmed: purchase.buyerConfirmed,
+        sellerConfirmed: purchase.sellerConfirmed,
+        canReview: purchase.buyerConfirmed && purchase.sellerConfirmed && !db.hasReviewed(listing.id, viewerId, listing.sellerId),
+      };
+    }
   }
 
   const similarListings = db.listListings()
@@ -307,6 +319,9 @@ async function handleApi(req, res, pathname, query) {
   if (pathname === '/api/listings' && req.method === 'POST') {
     if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
     if (db.isMuted(auth.user.id)) return sendError(res, 403, 'Администратор временно ограничил вам публикацию объявлений');
+    if (!isAdmin(auth.user) && db.countListingsBySellerSince(auth.user.id, Date.now() - 86400000) >= DAILY_LISTING_LIMIT) {
+      return sendError(res, 429, `Достигнут дневной лимит публикаций (${DAILY_LISTING_LIMIT} в сутки). Попробуйте позже.`);
+    }
     const body = await readJSONBody(req);
     const validated = validateListingInput(body);
     if (validated.error) return sendError(res, 400, validated.error);
@@ -552,6 +567,14 @@ async function handleApi(req, res, pathname, query) {
       return sendJSON(res, 200, { items });
     }
 
+    if (pathname === '/api/admin/muted' && req.method === 'GET') {
+      const items = db.listMutedUsers().map((m) => {
+        const u = db.getUser(m.userId);
+        return { userId: m.userId, reason: m.reason, mutedAt: m.mutedAt, name: u ? u.name : 'Неизвестно', username: u ? u.username : '' };
+      }).sort((a, b) => b.mutedAt - a.mutedAt).slice(0, 300);
+      return sendJSON(res, 200, { items });
+    }
+
     const banMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/ban$/);
     if (banMatch && req.method === 'POST') {
       const targetId = banMatch[1];
@@ -740,17 +763,29 @@ async function handleApi(req, res, pathname, query) {
     const text = String(body.text || '').trim();
     const listing = db.getListing(listingId);
     if (!listing) return sendError(res, 404, 'Объявление не найдено');
-    if (listing.sellerId === auth.user.id) return sendError(res, 400, 'Нельзя оставить отзыв самому себе');
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return sendError(res, 400, 'Оценка должна быть от 1 до 5');
     if (!text || text.length > 1000) return sendError(res, 400, 'Комментарий обязателен и не должен превышать 1000 символов');
-    const purchase = db.getPurchase(listingId, auth.user.id);
+
+    const isSeller = listing.sellerId === auth.user.id;
+    let targetId, purchase;
+    if (isSeller) {
+      const buyerId = String(body.buyerId || '');
+      if (!buyerId) return sendError(res, 400, 'Не указан покупатель');
+      purchase = db.getPurchase(listingId, buyerId);
+      targetId = buyerId;
+    } else {
+      purchase = db.getPurchase(listingId, auth.user.id);
+      targetId = listing.sellerId;
+    }
+    if (targetId === auth.user.id) return sendError(res, 400, 'Нельзя оставить отзыв самому себе');
     if (!purchase || !purchase.buyerConfirmed || !purchase.sellerConfirmed) {
       return sendError(res, 403, 'Отзыв можно оставить только после подтверждения сделки обеими сторонами');
     }
-    if (db.hasReviewed(listingId, auth.user.id)) return sendError(res, 409, 'Вы уже оставили отзыв по этой сделке');
-    const review = db.addReview({ listingId, sellerId: listing.sellerId, authorId: auth.user.id, author: auth.user.name, rating, text });
+    if (db.hasReviewed(listingId, auth.user.id, targetId)) return sendError(res, 409, 'Вы уже оставили отзыв по этой сделке');
+    const review = db.addReview({ listingId, targetId, authorId: auth.user.id, author: auth.user.name, rating, text });
     const stars = '⭐'.repeat(rating);
-    notify.notify(listing.sellerId, `${stars} Новый отзыв от ${auth.user.name} (${rating}/5) по «${listing.title}»:\n«${text.slice(0, 200)}»`);
+    const aboutBuyer = isSeller ? ' о вас как о покупателе' : '';
+    notify.notify(targetId, `${stars} Новый отзыв от ${auth.user.name} (${rating}/5)${aboutBuyer} по «${listing.title}»:\n«${text.slice(0, 200)}»`);
     return sendJSON(res, 201, { id: review.id });
   }
 
@@ -783,6 +818,40 @@ async function servePhoto(req, res, pathname) {
   } catch (e) {
     sendError(res, 404, 'Not found');
   }
+}
+
+// ---------- Превью для ссылок на объявления (Open Graph / Twitter Card) ----------
+function escapeHtmlAttr(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function setMetaTag(html, id, attr, value) {
+  const re = new RegExp(`(id="${id}"[^>]*\\s${attr}=")[^"]*(")`);
+  return html.replace(re, `$1${escapeHtmlAttr(value)}$2`);
+}
+
+function serveIndexWithListingMeta(req, res, listingId) {
+  const filePath = path.join(PUBLIC_DIR, 'index.html');
+  fs.readFile(filePath, 'utf8', (err, html) => {
+    if (err) return sendError(res, 404, 'Not found');
+    const listing = db.getListing(listingId);
+    if (listing) {
+      const title = `${listing.title} — kupi.me`;
+      const description = `${listing.price} € · ${listing.city}${listing.desc ? ' — ' + listing.desc : ''}`.slice(0, 200);
+      const photoPath = (listing.photos && listing.photos[0]) || '';
+      html = html.replace(/<title id="pageTitle">[^<]*<\/title>/, `<title id="pageTitle">${escapeHtmlAttr(title)}</title>`);
+      html = setMetaTag(html, 'metaDescription', 'content', description);
+      html = setMetaTag(html, 'ogType', 'content', 'product');
+      html = setMetaTag(html, 'ogTitle', 'content', title);
+      html = setMetaTag(html, 'ogDescription', 'content', description);
+      if (photoPath) {
+        html = setMetaTag(html, 'ogImage', 'content', `${WEBAPP_URL}${photoPath}`);
+        html = setMetaTag(html, 'twitterCard', 'content', 'summary_large_image');
+      }
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(html);
+  });
 }
 
 // ---------- Статика ----------
@@ -819,6 +888,9 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed');
+  if (pathname === '/' && url.searchParams.get('listing')) {
+    return serveIndexWithListingMeta(req, res, url.searchParams.get('listing'));
+  }
   serveStatic(req, res, pathname);
 });
 

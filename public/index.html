@@ -3,7 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>kupi.me — объявления по Черногории</title>
+<title id="pageTitle">kupi.me — объявления по Черногории</title>
+<meta name="description" id="metaDescription" content="Доска объявлений по всей Черногории: недвижимость, авто, работа, услуги и многое другое — прямо в Telegram.">
+<meta property="og:site_name" content="kupi.me">
+<meta property="og:type" id="ogType" content="website">
+<meta property="og:title" id="ogTitle" content="kupi.me — объявления по Черногории">
+<meta property="og:description" id="ogDescription" content="Доска объявлений по всей Черногории: недвижимость, авто, работа, услуги и многое другое — прямо в Telegram.">
+<meta property="og:image" id="ogImage" content="">
+<meta name="twitter:card" id="twitterCard" content="summary">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -987,6 +994,7 @@
         <div class="chip" data-admtab="reviews" data-i18n="admTabReviews">Отзывы</div>
         <div class="chip" data-admtab="users" data-i18n="admTabUsers">Пользователи</div>
         <div class="chip" data-admtab="banned" data-i18n="admTabBanned">Заблокированные</div>
+        <div class="chip" data-admtab="muted" data-i18n="admTabMuted">Замученные</div>
         <div class="chip" data-admtab="reports" data-i18n="admTabReports">Жалобы</div>
         <div class="chip" data-admtab="ads" data-i18n="admTabAds">Реклама</div>
         <div class="chip" data-admtab="cats" data-i18n="admTabCats">Категории</div>
@@ -1037,6 +1045,15 @@
           <div class="glyph">🚫</div>
           <h3 data-i18n="admBannedEmptyH">Заблокированных нет</h3>
           <p data-i18n="admBannedEmptyP">Пользователи, заблокированные автомодерацией или вручную, появятся здесь.</p>
+        </div>
+      </div>
+
+      <div id="adminPane-muted" style="display:none">
+        <div id="adminMutedList"></div>
+        <div class="empty-state" id="adminMutedEmpty" style="display:none">
+          <div class="glyph">🔇</div>
+          <h3 data-i18n="admMutedEmptyH">Замученных нет</h3>
+          <p data-i18n="admMutedEmptyP">Пользователи, которым ограничили публикацию, появятся здесь.</p>
         </div>
       </div>
 

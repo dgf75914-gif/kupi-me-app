@@ -87,6 +87,7 @@
       reviewLockedP: 'Оставить отзыв можно только после подтверждения покупки обеими сторонами.',
       addReviewBtn: 'Оставить отзыв', yourRating: 'Ваша оценка', fieldComment: 'Комментарий',
       reviewTextPh: 'Расскажите о сделке с этим продавцом…', submitReview: 'Отправить отзыв',
+      reviewBuyerTextPh: 'Расскажите о сделке с этим покупателем…',
       noReviewsYet: 'У вас пока нет отзывов', noReviewsOther: 'Пока нет отзывов',
       respondsInDay: 'Отвечает в течение дня', seller: 'Продавец',
       chooseCityTitle: 'Выберите город', sortFilterTitle: 'Сортировка и цена', sortLabel: 'Сортировать',
@@ -136,6 +137,8 @@
       admEditBtn: 'Изменить', catSaveBtn: 'Сохранить', catCancelBtn: 'Отмена', toastCatSaved: 'Категория сохранена',
       admResetCatBtn: 'Сбросить', confirmResetCat: 'Сбросить эту категорию к исходному виду?', toastCatReset: 'Категория сброшена',
       admBanBtn: 'Заблокировать', admMuteBtn: 'Мут', admUnmuteBtn: 'Размутить', admBackToList: 'Назад к списку',
+      admTabMuted: 'Замученные', admMutedEmptyH: 'Замученных нет', admMutedEmptyP: 'Пользователи, которым ограничили публикацию, появятся здесь.',
+      reviewBuyerBtn: 'Оставить отзыв о покупателе', buyerReviewedRow: 'Отзыв о покупателе оставлен',
       toastUserBanned: 'Пользователь заблокирован', toastUserMuted: 'Пользователь в муте', toastUserUnmuted: 'Мут снят',
       confirmBanUser: 'Заблокировать этого пользователя?', confirmMuteUser: 'Ограничить публикации этого пользователя (мут)?', confirmUnmuteUser: 'Снять мут с этого пользователя?',
       admUserListingsTitle: 'Объявления пользователя', admUserNoListings: 'У пользователя пока нет объявлений',
@@ -177,6 +180,7 @@
       reviewLockedP: 'You can leave a review only after both sides confirm the purchase.',
       addReviewBtn: 'Leave a review', yourRating: 'Your rating', fieldComment: 'Comment',
       reviewTextPh: 'Tell us about your deal with this seller…', submitReview: 'Submit review',
+      reviewBuyerTextPh: 'Tell us about your deal with this buyer…',
       noReviewsYet: "You don't have reviews yet", noReviewsOther: 'No reviews yet',
       respondsInDay: 'Usually responds within a day', seller: 'Seller',
       chooseCityTitle: 'Choose a city', sortFilterTitle: 'Sort & price', sortLabel: 'Sort by',
@@ -226,6 +230,8 @@
       admEditBtn: 'Edit', catSaveBtn: 'Save', catCancelBtn: 'Cancel', toastCatSaved: 'Category saved',
       admResetCatBtn: 'Reset', confirmResetCat: 'Reset this category to its default look?', toastCatReset: 'Category reset',
       admBanBtn: 'Ban', admMuteBtn: 'Mute', admUnmuteBtn: 'Unmute', admBackToList: 'Back to list',
+      admTabMuted: 'Muted', admMutedEmptyH: 'No muted users', admMutedEmptyP: 'Users restricted from posting will show up here.',
+      reviewBuyerBtn: 'Review the buyer', buyerReviewedRow: 'Buyer review submitted',
       toastUserBanned: 'User banned', toastUserMuted: 'User muted', toastUserUnmuted: 'User unmuted',
       confirmBanUser: 'Ban this user?', confirmMuteUser: 'Restrict this user from posting (mute)?', confirmUnmuteUser: 'Unmute this user?',
       admUserListingsTitle: "User's listings", admUserNoListings: "This user hasn't posted any listings yet",
@@ -267,6 +273,7 @@
       reviewLockedP: 'Recenziju možete ostaviti tek nakon što obje strane potvrde kupovinu.',
       addReviewBtn: 'Ostavi recenziju', yourRating: 'Vaša ocjena', fieldComment: 'Komentar',
       reviewTextPh: 'Opišite iskustvo sa ovim prodavcem…', submitReview: 'Pošalji recenziju',
+      reviewBuyerTextPh: 'Opišite iskustvo sa ovim kupcem…',
       noReviewsYet: 'Još nemate recenzija', noReviewsOther: 'Još nema recenzija',
       respondsInDay: 'Obično odgovara u toku dana', seller: 'Prodavac',
       chooseCityTitle: 'Izaberite grad', sortFilterTitle: 'Sortiranje i cijena', sortLabel: 'Sortiraj',
@@ -316,6 +323,8 @@
       admEditBtn: 'Izmijeni', catSaveBtn: 'Sačuvaj', catCancelBtn: 'Otkaži', toastCatSaved: 'Kategorija sačuvana',
       admResetCatBtn: 'Resetuj', confirmResetCat: 'Vratiti ovu kategoriju na osnovni izgled?', toastCatReset: 'Kategorija resetovana',
       admBanBtn: 'Blokiraj', admMuteBtn: 'Mut', admUnmuteBtn: 'Skini mut', admBackToList: 'Nazad na listu',
+      admTabMuted: 'Mutirani', admMutedEmptyH: 'Nema mutiranih', admMutedEmptyP: 'Korisnici kojima je ograničeno objavljivanje pojaviće se ovdje.',
+      reviewBuyerBtn: 'Ostavi recenziju kupcu', buyerReviewedRow: 'Recenzija kupcu je poslata',
       toastUserBanned: 'Korisnik blokiran', toastUserMuted: 'Korisnik je u mutu', toastUserUnmuted: 'Mut skinut',
       confirmBanUser: 'Blokirati ovog korisnika?', confirmMuteUser: 'Ograničiti objavljivanje ovom korisniku (mut)?', confirmUnmuteUser: 'Skinuti mut ovom korisniku?',
       admUserListingsTitle: 'Oglasi korisnika', admUserNoListings: 'Korisnik još nema oglasa',
@@ -834,6 +843,7 @@
   let currentDetailId = null;
   let currentDetailData = null;
   let pickedStars = 0;
+  let reviewTargetBuyerId = null;
 
   function renderGallery(photos, cat) {
     const track = document.getElementById('galleryTrack');
@@ -913,8 +923,10 @@
             <div style="flex:1">
               <div class="seller-name">${escapeHtml(r.buyerName)}</div>
               <div class="seller-sub">${r.sellerConfirmed ? t('dealConfirmedRow') : t('dealWaitingRow')}</div>
+              ${r.sellerConfirmed && !r.canReview ? `<div class="seller-sub" style="color:var(--primary)">${t('buyerReviewedRow')}</div>` : ''}
             </div>
-            ${r.sellerConfirmed ? '' : `<button class="btn-secondary" style="margin:0;padding:8px 12px;font-size:12px" data-confirm-buyer>${t('confirmBtn')}</button>`}
+            ${!r.sellerConfirmed ? `<button class="btn-secondary" style="margin:0;padding:8px 12px;font-size:12px" data-confirm-buyer>${t('confirmBtn')}</button>` : ''}
+            ${r.sellerConfirmed && r.canReview ? `<button class="btn-secondary" style="margin:0;padding:8px 12px;font-size:12px;white-space:nowrap" data-review-buyer>${t('reviewBuyerBtn')}</button>` : ''}
           </div>`).join('');
         dealRequests.querySelectorAll('[data-confirm-buyer]').forEach(btn => {
           btn.addEventListener('click', async () => {
@@ -925,6 +937,12 @@
               showToast(t('toastDealConfirmed'));
               openDetail(id, true);
             } catch (err) { showToast(err.message); }
+          });
+        });
+        dealRequests.querySelectorAll('[data-review-buyer]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openBuyerReviewForm(btn.closest('[data-buyer]').getAttribute('data-buyer'));
+            haptic('light');
           });
         });
       } else {
@@ -1007,16 +1025,29 @@
       return;
     }
     const confirmed = !!(l.purchase && l.purchase.buyerConfirmed && l.purchase.sellerConfirmed);
-    addBtn.style.display = confirmed ? 'block' : 'none';
+    const canReview = !!(l.purchase && l.purchase.canReview);
+    addBtn.style.display = canReview ? 'block' : 'none';
     locked.style.display = confirmed ? 'none' : 'block';
-    if (!confirmed) document.getElementById('reviewForm').style.display = 'none';
+    if (!canReview) document.getElementById('reviewForm').style.display = 'none';
   }
 
   function resetReviewForm() {
     pickedStars = 0;
+    reviewTargetBuyerId = null;
     document.getElementById('reviewForm').style.display = 'none';
     document.getElementById('reviewText').value = '';
+    document.getElementById('reviewText').placeholder = t('reviewTextPh');
     renderStarPicker();
+  }
+  function openBuyerReviewForm(buyerId) {
+    reviewTargetBuyerId = buyerId;
+    pickedStars = 0;
+    document.getElementById('reviewText').value = '';
+    document.getElementById('reviewText').placeholder = t('reviewBuyerTextPh');
+    renderStarPicker();
+    const form = document.getElementById('reviewForm');
+    form.style.display = 'block';
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function renderStarPicker() {
     const wrap = document.getElementById('starPicker');
@@ -1031,6 +1062,8 @@
     }
   }
   document.getElementById('addReviewBtn').addEventListener('click', () => {
+    reviewTargetBuyerId = null;
+    document.getElementById('reviewText').placeholder = t('reviewTextPh');
     const form = document.getElementById('reviewForm');
     form.style.display = form.style.display === 'none' ? 'block' : 'none';
   });
@@ -1040,7 +1073,9 @@
     if (!text) { showToast(t('toastNeedComment')); return; }
     if (!currentDetailId) return;
     try {
-      await api('POST', '/api/reviews', { listingId: currentDetailId, rating: pickedStars, text });
+      const body = { listingId: currentDetailId, rating: pickedStars, text };
+      if (reviewTargetBuyerId) body.buyerId = reviewTargetBuyerId;
+      await api('POST', '/api/reviews', body);
       showToast(t('toastThanksReview'));
       haptic('medium');
       resetReviewForm();
@@ -1480,6 +1515,7 @@
     if (adminTab === 'reviews') return renderAdminReviews();
     if (adminTab === 'users') return renderAdminUsers();
     if (adminTab === 'banned') return renderAdminBanned();
+    if (adminTab === 'muted') return renderAdminMuted();
     if (adminTab === 'reports') return renderAdminReports();
     if (adminTab === 'ads') return renderAdminAds();
     if (adminTab === 'cats') return renderAdminCats();
@@ -1697,6 +1733,46 @@
             showToast(t('toastUserUnbanned'));
             haptic('medium');
             renderAdminBanned(); renderAdminOverview();
+          } catch (err) { showToast(err.message); }
+        });
+      });
+    } catch (err) { showToast(err.message); }
+  }
+
+  async function renderAdminMuted() {
+    const list = document.getElementById('adminMutedList');
+    const empty = document.getElementById('adminMutedEmpty');
+    try {
+      const data = await api('GET', '/api/admin/muted');
+      if (data.items.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; return; }
+      empty.style.display = 'none';
+      list.innerHTML = data.items.map(m => `
+        <div class="admin-row" style="cursor:pointer" data-uid="${escapeHtml(m.userId)}">
+          <div class="thumb-sm">🔇</div>
+          <div class="info">
+            <div class="t">${escapeHtml(m.name)}${m.username ? ' (@' + escapeHtml(m.username) + ')' : ''}</div>
+            <div class="sub">${escapeHtml(m.reason || '')}</div>
+            <div class="sub">${formatRelativeTime(m.mutedAt)}</div>
+          </div>
+          <button class="btn-secondary" style="margin:0;padding:8px 12px;font-size:12px;white-space:nowrap" data-unmute="${escapeHtml(m.userId)}">${t('admUnmuteBtn')}</button>
+        </div>`).join('');
+      list.querySelectorAll('.admin-row[data-uid]').forEach(row => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('[data-unmute]')) return;
+          haptic('light');
+          switchAdminTab('users');
+          openAdminUserDetail(row.getAttribute('data-uid'));
+        });
+      });
+      list.querySelectorAll('[data-unmute]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const uid = btn.getAttribute('data-unmute');
+          if (!(await confirmAction(t('confirmUnmuteUser')))) return;
+          try {
+            await api('POST', `/api/admin/users/${uid}/unmute`);
+            showToast(t('toastUserUnmuted'));
+            haptic('medium');
+            renderAdminMuted();
           } catch (err) { showToast(err.message); }
         });
       });
@@ -2015,7 +2091,7 @@
   function switchAdminTab(tab) {
     adminTab = tab;
     document.querySelectorAll('#adminTabs .chip').forEach(c => c.classList.toggle('active', c.getAttribute('data-admtab') === tab));
-    ['listings', 'reviews', 'users', 'banned', 'reports', 'ads', 'cats', 'notices'].forEach(t => {
+    ['listings', 'reviews', 'users', 'banned', 'muted', 'reports', 'ads', 'cats', 'notices'].forEach(t => {
       document.getElementById('adminPane-' + t).style.display = t === tab ? 'block' : 'none';
     });
   }
