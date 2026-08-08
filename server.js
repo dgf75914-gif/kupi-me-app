@@ -69,6 +69,10 @@ function isAdmin(user) {
   return !!(user && user.username && ADMIN_USERNAMES.has(user.username.toLowerCase()));
 }
 
+function logAdmin(admin, action, targetLabel) {
+  db.logAdminAction({ adminId: admin.id, adminName: admin.name, action, targetLabel: targetLabel || '' });
+}
+
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
@@ -79,6 +83,8 @@ const PHOTO_URL_RE = /^\/(uploads\/[a-f0-9-]+\.(jpg|png|webp)|photo\/[A-Za-z0-9_
 const CATEGORY_ID_RE = /^[a-z][a-z0-9-]{1,29}$/;
 const MAX_PHOTOS = 6;
 const DAILY_LISTING_LIMIT = 7;
+const DAILY_REPORT_LIMIT = 20;
+const DAILY_REVIEW_LIMIT = 10;
 const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
 
 function isSafeHttpUrl(str) {
@@ -171,6 +177,15 @@ async function localizeCategoryName(catId, name, lang) {
   return translated;
 }
 
+async function localizeNoticeText(noticeId, text, lang) {
+  if (!lang || !TRANSLATE_LANGS.includes(lang)) return text;
+  const cached = db.getNoticeTranslation(noticeId, lang);
+  if (cached) return cached;
+  const translated = await translateText(text, lang);
+  db.setNoticeTranslation(noticeId, lang, translated);
+  return translated;
+}
+
 // ---------- Сериализация объявлений ----------
 async function toCard(listing, viewerId, lang) {
   const { title } = await localize(listing, lang);
@@ -192,7 +207,7 @@ async function toDetail(listing, viewer, lang) {
   const seller = db.getUser(listing.sellerId) || { id: listing.sellerId, name: 'Продавец', username: '' };
   const isMine = !!viewerId && listing.sellerId === viewerId;
   const rating = db.getUserRating(listing.sellerId);
-  const reviews = db.listReviewsForUser(listing.sellerId).map((r) => ({ author: r.author, rating: r.rating, text: r.text }));
+  const reviews = db.listReviewsForUser(listing.sellerId).map((r) => ({ id: r.id, authorId: r.authorId, author: r.author, rating: r.rating, text: r.text }));
   const { title, desc } = await localize(listing, lang);
 
   const out = {
@@ -446,7 +461,11 @@ async function handleApi(req, res, pathname, query) {
   }
 
   if (pathname === '/api/notices' && req.method === 'GET') {
-    return sendJSON(res, 200, { items: db.listActiveNotices().map((n) => ({ id: n.id, text: n.text, scope: n.scope, categoryId: n.categoryId })) });
+    const lang = query.get('lang');
+    const items = await Promise.all(db.listActiveNotices().map(async (n) => ({
+      id: n.id, text: await localizeNoticeText(n.id, n.text, lang), scope: n.scope, categoryId: n.categoryId,
+    })));
+    return sendJSON(res, 200, { items });
   }
 
   if (pathname === '/api/ads' && req.method === 'GET') {
@@ -455,6 +474,9 @@ async function handleApi(req, res, pathname, query) {
 
   if (pathname === '/api/reports' && req.method === 'POST') {
     if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    if (!isAdmin(auth.user) && db.countReportsBySince(auth.user.id, Date.now() - 86400000) >= DAILY_REPORT_LIMIT) {
+      return sendError(res, 429, `Достигнут дневной лимит жалоб (${DAILY_REPORT_LIMIT} в сутки). Попробуйте позже.`);
+    }
     const body = await readJSONBody(req);
     const listingId = String(body.listingId || '');
     const reason = String(body.reason || '');
@@ -515,6 +537,7 @@ async function handleApi(req, res, pathname, query) {
       const removed = db.deleteListing(adminListingMatch[1]);
       if (!removed) return sendError(res, 404, 'Объявление не найдено');
       removePhotos(removed.photos);
+      logAdmin(auth.user, 'delete_listing', removed.title);
       return sendJSON(res, 200, { ok: true });
     }
 
@@ -533,8 +556,10 @@ async function handleApi(req, res, pathname, query) {
 
     const adminReviewMatch = pathname.match(/^\/api\/admin\/reviews\/([^/]+)$/);
     if (adminReviewMatch && req.method === 'DELETE') {
+      const review = db.getReview(adminReviewMatch[1]);
       const ok = db.deleteReview(adminReviewMatch[1]);
       if (!ok) return sendError(res, 404, 'Отзыв не найден');
+      logAdmin(auth.user, 'delete_review', review ? `${review.author}: «${review.text.slice(0, 60)}»` : '');
       return sendJSON(res, 200, { ok: true });
     }
 
@@ -567,6 +592,10 @@ async function handleApi(req, res, pathname, query) {
       return sendJSON(res, 200, { items });
     }
 
+    if (pathname === '/api/admin/log' && req.method === 'GET') {
+      return sendJSON(res, 200, { items: db.listAdminLog().slice(0, 200) });
+    }
+
     if (pathname === '/api/admin/muted' && req.method === 'GET') {
       const items = db.listMutedUsers().map((m) => {
         const u = db.getUser(m.userId);
@@ -583,13 +612,17 @@ async function handleApi(req, res, pathname, query) {
       }
       const body = await readJSONBody(req).catch(() => ({}));
       db.banUser(targetId, String((body && body.reason) || 'Заблокирован администратором').slice(0, 300));
+      const targetUser = db.getUser(targetId);
+      logAdmin(auth.user, 'ban', targetUser ? targetUser.name : targetId);
       return sendJSON(res, 200, { ok: true });
     }
 
     const unbanMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/unban$/);
     if (unbanMatch && req.method === 'POST') {
+      const targetUser = db.getUser(unbanMatch[1]);
       const ok = db.unbanUser(unbanMatch[1]);
       if (!ok) return sendError(res, 404, 'Пользователь не в блокировке');
+      logAdmin(auth.user, 'unban', targetUser ? targetUser.name : unbanMatch[1]);
       return sendJSON(res, 200, { ok: true });
     }
 
@@ -598,13 +631,17 @@ async function handleApi(req, res, pathname, query) {
       const targetId = muteMatch[1];
       const body = await readJSONBody(req).catch(() => ({}));
       db.muteUser(targetId, String((body && body.reason) || 'Ограничен администратором').slice(0, 300));
+      const targetUser = db.getUser(targetId);
+      logAdmin(auth.user, 'mute', targetUser ? targetUser.name : targetId);
       return sendJSON(res, 200, { ok: true });
     }
 
     const unmuteMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/unmute$/);
     if (unmuteMatch && req.method === 'POST') {
+      const targetUser = db.getUser(unmuteMatch[1]);
       const ok = db.unmuteUser(unmuteMatch[1]);
       if (!ok) return sendError(res, 404, 'Пользователь не ограничен');
+      logAdmin(auth.user, 'unmute', targetUser ? targetUser.name : unmuteMatch[1]);
       return sendJSON(res, 200, { ok: true });
     }
 
@@ -757,6 +794,9 @@ async function handleApi(req, res, pathname, query) {
   if (pathname === '/api/reviews' && req.method === 'POST') {
     if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
     if (db.isMuted(auth.user.id)) return sendError(res, 403, 'Администратор временно ограничил вам публикацию отзывов');
+    if (!isAdmin(auth.user) && db.countReviewsByAuthorSince(auth.user.id, Date.now() - 86400000) >= DAILY_REVIEW_LIMIT) {
+      return sendError(res, 429, `Достигнут дневной лимит отзывов (${DAILY_REVIEW_LIMIT} в сутки). Попробуйте позже.`);
+    }
     const body = await readJSONBody(req);
     const listingId = String(body.listingId || '');
     const rating = Number(body.rating);
@@ -787,6 +827,16 @@ async function handleApi(req, res, pathname, query) {
     const aboutBuyer = isSeller ? ' о вас как о покупателе' : '';
     notify.notify(targetId, `${stars} Новый отзыв от ${auth.user.name} (${rating}/5)${aboutBuyer} по «${listing.title}»:\n«${text.slice(0, 200)}»`);
     return sendJSON(res, 201, { id: review.id });
+  }
+
+  const ownReviewMatch = pathname.match(/^\/api\/reviews\/([^/]+)$/);
+  if (ownReviewMatch && req.method === 'DELETE') {
+    if (!auth.user) return sendError(res, 401, 'Требуется вход через Telegram');
+    const review = db.getReview(ownReviewMatch[1]);
+    if (!review) return sendError(res, 404, 'Отзыв не найден');
+    if (review.authorId !== auth.user.id) return sendError(res, 403, 'Можно удалить только свой отзыв');
+    db.deleteReview(review.id);
+    return sendJSON(res, 200, { ok: true });
   }
 
   return sendError(res, 404, 'Не найдено');

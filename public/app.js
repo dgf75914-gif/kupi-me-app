@@ -12,6 +12,7 @@
     if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.impactOccurred(style || 'light'); } catch (e) {} }
   }
   const isInsideTelegram = !!(tg && tg.initData);
+  const MY_USER_ID = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || null;
 
   // ---------- API ----------
   async function api(method, path, body) {
@@ -106,6 +107,7 @@
       toastNeedTelegramFav: 'Войдите через Telegram, чтобы сохранять избранное',
       toastFillRequired: 'Заполните заголовок, цену и город',
       toastListingPublished: 'Объявление опубликовано', toastListingDeleted: 'Объявление удалено',
+      toastDraftRestored: 'Черновик восстановлен',
       toastFromGtTo: '«От» больше «До» — проверьте цифры',
       toastFiltersApplied: 'Фильтры применены', toastFiltersReset: 'Фильтры сброшены',
       toastNeedTelegramAdd: 'Открой приложение через Telegram, чтобы публиковать объявления',
@@ -138,6 +140,8 @@
       admResetCatBtn: 'Сбросить', confirmResetCat: 'Сбросить эту категорию к исходному виду?', toastCatReset: 'Категория сброшена',
       admBanBtn: 'Заблокировать', admMuteBtn: 'Мут', admUnmuteBtn: 'Размутить', admBackToList: 'Назад к списку',
       admTabMuted: 'Замученные', admMutedEmptyH: 'Замученных нет', admMutedEmptyP: 'Пользователи, которым ограничили публикацию, появятся здесь.',
+      admTabLog: 'Журнал', admLogEmptyH: 'Журнал пуст', admLogEmptyP: 'Здесь появятся действия администраторов: блокировки, муты, удаления.',
+      logActionBan: 'заблокировал(а)', logActionUnban: 'разблокировал(а)', logActionMute: 'замутил(а)', logActionUnmute: 'размутил(а)', logActionDeleteListing: 'удалил(а) объявление', logActionDeleteReview: 'удалил(а) отзыв',
       reviewBuyerBtn: 'Оставить отзыв о покупателе', buyerReviewedRow: 'Отзыв о покупателе оставлен',
       toastUserBanned: 'Пользователь заблокирован', toastUserMuted: 'Пользователь в муте', toastUserUnmuted: 'Мут снят',
       confirmBanUser: 'Заблокировать этого пользователя?', confirmMuteUser: 'Ограничить публикации этого пользователя (мут)?', confirmUnmuteUser: 'Снять мут с этого пользователя?',
@@ -199,6 +203,7 @@
       toastNeedTelegramFav: 'Sign in via Telegram to save favorites',
       toastFillRequired: 'Fill in the title, price and city',
       toastListingPublished: 'Listing published', toastListingDeleted: 'Listing deleted',
+      toastDraftRestored: 'Draft restored',
       toastFromGtTo: '"From" is greater than "To" — check the numbers',
       toastFiltersApplied: 'Filters applied', toastFiltersReset: 'Filters reset',
       toastNeedTelegramAdd: 'Open the app via Telegram to publish listings',
@@ -231,6 +236,8 @@
       admResetCatBtn: 'Reset', confirmResetCat: 'Reset this category to its default look?', toastCatReset: 'Category reset',
       admBanBtn: 'Ban', admMuteBtn: 'Mute', admUnmuteBtn: 'Unmute', admBackToList: 'Back to list',
       admTabMuted: 'Muted', admMutedEmptyH: 'No muted users', admMutedEmptyP: 'Users restricted from posting will show up here.',
+      admTabLog: 'Log', admLogEmptyH: 'Log is empty', admLogEmptyP: 'Admin actions — bans, mutes, deletions — will show up here.',
+      logActionBan: 'banned', logActionUnban: 'unbanned', logActionMute: 'muted', logActionUnmute: 'unmuted', logActionDeleteListing: 'deleted listing', logActionDeleteReview: 'deleted review',
       reviewBuyerBtn: 'Review the buyer', buyerReviewedRow: 'Buyer review submitted',
       toastUserBanned: 'User banned', toastUserMuted: 'User muted', toastUserUnmuted: 'User unmuted',
       confirmBanUser: 'Ban this user?', confirmMuteUser: 'Restrict this user from posting (mute)?', confirmUnmuteUser: 'Unmute this user?',
@@ -292,6 +299,7 @@
       toastNeedTelegramFav: 'Prijavite se putem Telegrama da sačuvate omiljeno',
       toastFillRequired: 'Popunite naslov, cijenu i grad',
       toastListingPublished: 'Oglas objavljen', toastListingDeleted: 'Oglas obrisan',
+      toastDraftRestored: 'Nacrt vraćen',
       toastFromGtTo: '„Od" je veće od „Do" — provjerite brojeve',
       toastFiltersApplied: 'Filteri primijenjeni', toastFiltersReset: 'Filteri poništeni',
       toastNeedTelegramAdd: 'Otvorite aplikaciju putem Telegrama da objavljujete oglase',
@@ -324,6 +332,8 @@
       admResetCatBtn: 'Resetuj', confirmResetCat: 'Vratiti ovu kategoriju na osnovni izgled?', toastCatReset: 'Kategorija resetovana',
       admBanBtn: 'Blokiraj', admMuteBtn: 'Mut', admUnmuteBtn: 'Skini mut', admBackToList: 'Nazad na listu',
       admTabMuted: 'Mutirani', admMutedEmptyH: 'Nema mutiranih', admMutedEmptyP: 'Korisnici kojima je ograničeno objavljivanje pojaviće se ovdje.',
+      admTabLog: 'Dnevnik', admLogEmptyH: 'Dnevnik je prazan', admLogEmptyP: 'Ovdje će se pojaviti akcije administratora: blokade, mutovi, brisanja.',
+      logActionBan: 'blokirao/la je', logActionUnban: 'odblokirao/la je', logActionMute: 'mutirao/la je', logActionUnmute: 'skinuo/la mut', logActionDeleteListing: 'obrisao/la oglas', logActionDeleteReview: 'obrisao/la recenziju',
       reviewBuyerBtn: 'Ostavi recenziju kupcu', buyerReviewedRow: 'Recenzija kupcu je poslata',
       toastUserBanned: 'Korisnik blokiran', toastUserMuted: 'Korisnik je u mutu', toastUserUnmuted: 'Mut skinut',
       confirmBanUser: 'Blokirati ovog korisnika?', confirmMuteUser: 'Ograničiti objavljivanje ovom korisniku (mut)?', confirmUnmuteUser: 'Skinuti mut ovom korisniku?',
@@ -353,6 +363,10 @@
     'Нельзя оставить отзыв самому себе': { en: "You can't review yourself", me: 'Ne možete ostaviti recenziju sami sebi' },
     'Оценка должна быть от 1 до 5': { en: 'Rating must be from 1 to 5', me: 'Ocjena mora biti od 1 do 5' },
     'Комментарий обязателен и не должен превышать 1000 символов': { en: 'Comment is required and must be under 1000 characters', me: 'Komentar je obavezan i ne smije imati više od 1000 karaktera' },
+    'Достигнут дневной лимит публикаций (7 в сутки). Попробуйте позже.': { en: 'Daily posting limit reached (7 per day). Try again later.', me: 'Dostignut je dnevni limit objava (7 dnevno). Pokušajte kasnije.' },
+    'Достигнут дневной лимит жалоб (20 в сутки). Попробуйте позже.': { en: 'Daily report limit reached (20 per day). Try again later.', me: 'Dostignut je dnevni limit prijava (20 dnevno). Pokušajte kasnije.' },
+    'Достигнут дневной лимит отзывов (10 в сутки). Попробуйте позже.': { en: 'Daily review limit reached (10 per day). Try again later.', me: 'Dostignut je dnevni limit recenzija (10 dnevno). Pokušajte kasnije.' },
+    'Можно удалить только свой отзыв': { en: 'You can only delete your own review', me: 'Možete obrisati samo svoju recenziju' },
     'Отзыв можно оставить только после подтверждения сделки обеими сторонами': { en: 'You can review only after both sides confirm the deal', me: 'Recenziju možete ostaviti tek nakon što obje strane potvrde transakciju' },
     'Вы уже оставили отзыв по этой сделке': { en: 'You already reviewed this deal', me: 'Već ste ostavili recenziju za ovu transakciju' },
     'Ваш аккаунт заблокирован за нарушение правил площадки.': { en: 'Your account is blocked for violating platform rules.', me: 'Vaš nalog je blokiran zbog kršenja pravila platforme.' },
@@ -585,7 +599,7 @@
   let ACTIVE_NOTICES = [];
   async function fetchNotices() {
     try {
-      const data = await api('GET', '/api/notices');
+      const data = await api('GET', `/api/notices?lang=${currentLang}`);
       ACTIVE_NOTICES = data.items || [];
     } catch (e) { ACTIVE_NOTICES = []; }
   }
@@ -1013,7 +1027,19 @@
           </div>
           <div style="font-size:13px;color:var(--ink-soft);margin-top:4px;line-height:1.5">${escapeHtml(r.text)}</div>
         </div>
+        ${(MY_USER_ID && r.authorId === MY_USER_ID) ? `<button class="admin-del-btn" data-del-own-review="${r.id}">${DEL_ICON_SVG}</button>` : ''}
       </div>`).join('');
+    wrap.querySelectorAll('[data-del-own-review]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!(await confirmAction(t('confirmDeleteReview')))) return;
+        try {
+          await api('DELETE', `/api/reviews/${btn.getAttribute('data-del-own-review')}`);
+          showToast(t('toastReviewDeleted'));
+          haptic('medium');
+          openDetail(currentDetailId, true);
+        } catch (err) { showToast(err.message); }
+      });
+    });
   }
 
   function updateReviewControls(l) {
@@ -1231,6 +1257,7 @@
       btn.addEventListener('click', () => {
         addPhotos.splice(Number(btn.getAttribute('data-rm')), 1);
         renderPhotoStrip();
+        saveDraft();
       });
     });
   }
@@ -1257,12 +1284,50 @@
         showToast(err.message || t('toastPhotoBad'));
       }
       renderPhotoStrip();
+      saveDraft();
     }
   });
 
   function fillSelect(sel, options, labelFn) {
     sel.innerHTML = options.map(o => `<option value="${o}">${labelFn ? labelFn(o) : o}</option>`).join('');
   }
+
+  // ---------- Черновик нового объявления (localStorage, только для новых, не для редактирования) ----------
+  const DRAFT_KEY = 'kupime_add_draft';
+  function saveDraft() {
+    if (editingListingId) return;
+    const draft = {
+      title: document.getElementById('f-title').value,
+      price: document.getElementById('f-price').value,
+      desc: document.getElementById('f-desc').value,
+      cat: formCat,
+      city: formCity,
+      photos: addPhotos.filter(p => p.status === 'done').map(p => p.url),
+    };
+    const hasContent = draft.title || draft.price || draft.desc || draft.photos.length > 0;
+    if (hasContent) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    else localStorage.removeItem(DRAFT_KEY);
+  }
+  function clearDraft() { localStorage.removeItem(DRAFT_KEY); }
+  function loadDraftIfAny() {
+    if (editingListingId) return;
+    let draft;
+    try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { draft = null; }
+    if (!draft) return;
+    document.getElementById('f-title').value = draft.title || '';
+    document.getElementById('f-price').value = draft.price || '';
+    document.getElementById('f-desc').value = draft.desc || '';
+    if (draft.cat) setFormCat(draft.cat);
+    if (draft.city) setFormCity(draft.city);
+    if (Array.isArray(draft.photos) && draft.photos.length) {
+      addPhotos = draft.photos.map((url) => ({ previewUrl: url, status: 'done', url }));
+      renderPhotoStrip();
+    }
+    showToast(t('toastDraftRestored'));
+  }
+  ['f-title', 'f-price', 'f-desc'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', saveDraft);
+  });
 
   function resetAddForm() {
     editingListingId = null;
@@ -1306,6 +1371,7 @@
     list.querySelectorAll('.cat-option').forEach(el => {
       el.addEventListener('click', () => {
         setFormCat(el.getAttribute('data-cat'));
+        saveDraft();
         formCatOverlay.classList.remove('open');
         haptic('light');
       });
@@ -1322,6 +1388,7 @@
     list.querySelectorAll('.city-option').forEach(el => {
       el.addEventListener('click', () => {
         setFormCity(el.getAttribute('data-city'));
+        saveDraft();
         formCityOverlay.classList.remove('open');
         haptic('light');
       });
@@ -1348,6 +1415,7 @@
       } else {
         await api('POST', '/api/listings', { title, cat, price: Number(price), city, desc, photos });
         showToast(t('toastListingPublished'));
+        clearDraft();
       }
       resetAddForm();
       renderFeed(); renderProfile(); renderCategories();
@@ -1463,7 +1531,7 @@
     btn.addEventListener('click', () => {
       haptic('light');
       const target = btn.getAttribute('data-screen');
-      if (target === 'add') resetAddForm();
+      if (target === 'add') { resetAddForm(); loadDraftIfAny(); }
       switchScreen(target);
       if (target === 'categories') renderCategories();
       if (target === 'fav') renderFav();
@@ -1520,6 +1588,7 @@
     if (adminTab === 'ads') return renderAdminAds();
     if (adminTab === 'cats') return renderAdminCats();
     if (adminTab === 'notices') return renderAdminNotices();
+    if (adminTab === 'log') return renderAdminLog();
   }
 
   async function renderAdminListings() {
@@ -1776,6 +1845,30 @@
           } catch (err) { showToast(err.message); }
         });
       });
+    } catch (err) { showToast(err.message); }
+  }
+
+  const LOG_ACTION_KEYS = {
+    ban: 'logActionBan', unban: 'logActionUnban', mute: 'logActionMute', unmute: 'logActionUnmute',
+    delete_listing: 'logActionDeleteListing', delete_review: 'logActionDeleteReview',
+  };
+
+  async function renderAdminLog() {
+    const list = document.getElementById('adminLogList');
+    const empty = document.getElementById('adminLogEmpty');
+    try {
+      const data = await api('GET', '/api/admin/log');
+      if (data.items.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; return; }
+      empty.style.display = 'none';
+      list.innerHTML = data.items.map(l => `
+        <div class="admin-row">
+          <div class="thumb-sm">📜</div>
+          <div class="info">
+            <div class="t">${escapeHtml(l.adminName)} ${t(LOG_ACTION_KEYS[l.action] || l.action)}</div>
+            ${l.targetLabel ? `<div class="sub">${escapeHtml(l.targetLabel)}</div>` : ''}
+            <div class="sub">${formatRelativeTime(l.createdAt)}</div>
+          </div>
+        </div>`).join('');
     } catch (err) { showToast(err.message); }
   }
 
@@ -2091,7 +2184,7 @@
   function switchAdminTab(tab) {
     adminTab = tab;
     document.querySelectorAll('#adminTabs .chip').forEach(c => c.classList.toggle('active', c.getAttribute('data-admtab') === tab));
-    ['listings', 'reviews', 'users', 'banned', 'muted', 'reports', 'ads', 'cats', 'notices'].forEach(t => {
+    ['listings', 'reviews', 'users', 'banned', 'muted', 'reports', 'ads', 'cats', 'notices', 'log'].forEach(t => {
       document.getElementById('adminPane-' + t).style.display = t === tab ? 'block' : 'none';
     });
   }
@@ -2139,9 +2232,10 @@
         document.getElementById('cityLabel').textContent = cityLabel(activeCity);
         document.getElementById('f-city-label').textContent = cityLabel(formCity);
         await fetchCustomCategories();
+        await fetchNotices();
         setFormCat(formCat);
         refreshCurrentScreen();
-        renderChips(); renderCategories(); renderFav();
+        renderChips(); renderCategories(); renderFav(); renderPinnedNotice();
       });
     });
   }
