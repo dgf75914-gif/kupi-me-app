@@ -197,6 +197,7 @@ async function toCard(listing, viewerId, lang) {
     city: listing.city,
     createdAt: listing.createdAt,
     photo: (listing.photos && listing.photos[0]) || null,
+    promoted: !!listing.promoted,
     isMine: !!viewerId && listing.sellerId === viewerId,
     isFavorite: !!viewerId && db.isFavorite(viewerId, listing.id),
   };
@@ -220,6 +221,7 @@ async function toDetail(listing, viewer, lang) {
     photos: listing.photos || [],
     createdAt: listing.createdAt,
     views: listing.views || 0,
+    promoted: !!listing.promoted,
     isMine,
     seller: { id: seller.id, name: seller.name, username: seller.username },
     rating,
@@ -309,6 +311,7 @@ async function handleApi(req, res, pathname, query) {
     if (sort === 'price_asc') items.sort((a, b) => a.price - b.price);
     else if (sort === 'price_desc') items.sort((a, b) => b.price - a.price);
     else items.sort((a, b) => b.createdAt - a.createdAt); // newest / default
+    items.sort((a, b) => (b.promoted === a.promoted) ? 0 : (b.promoted ? 1 : -1)); // продвинутые — наверх, порядок внутри групп сохраняется
 
     const total = items.length;
     const limit = Math.min(Math.max(parseInt(query.get('limit'), 10) || 20, 1), 50);
@@ -527,9 +530,26 @@ async function handleApi(req, res, pathname, query) {
             sellerId: l.sellerId,
             sellerName: seller ? seller.name : 'Неизвестно',
             sellerUsername: seller ? seller.username : '',
+            promoted: !!l.promoted,
           };
         }),
       });
+    }
+
+    const promoteMatch = pathname.match(/^\/api\/admin\/listings\/([^/]+)\/promote$/);
+    if (promoteMatch && req.method === 'POST') {
+      const listing = db.setListingPromoted(promoteMatch[1], true);
+      if (!listing) return sendError(res, 404, 'Объявление не найдено');
+      logAdmin(auth.user, 'promote', listing.title);
+      return sendJSON(res, 200, { ok: true });
+    }
+
+    const unpromoteMatch = pathname.match(/^\/api\/admin\/listings\/([^/]+)\/unpromote$/);
+    if (unpromoteMatch && req.method === 'POST') {
+      const listing = db.setListingPromoted(unpromoteMatch[1], false);
+      if (!listing) return sendError(res, 404, 'Объявление не найдено');
+      logAdmin(auth.user, 'unpromote', listing.title);
+      return sendJSON(res, 200, { ok: true });
     }
 
     const adminListingMatch = pathname.match(/^\/api\/admin\/listings\/([^/]+)$/);

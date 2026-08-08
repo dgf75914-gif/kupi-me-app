@@ -119,6 +119,10 @@
       toastListingDeletedAdmin: 'Объявление удалено', toastReviewDeleted: 'Отзыв удалён', toastUserUnbanned: 'Пользователь разблокирован',
       confirmDeleteListing: 'Удалить это объявление?', confirmDeleteReview: 'Удалить этот отзыв?', confirmUnban: 'Разблокировать этого пользователя?',
       topSeller: 'Топ продавец', editBtn: 'Редактировать', shareBtn: 'Поделиться', reportBtn: 'Пожаловаться',
+      badgePromoted: 'Продвинуто', admPromoteBtn: 'Продвинуть', admUnpromoteBtn: 'Снять продвижение',
+      confirmPromote: 'Продвинуть это объявление? Оно поднимется в топ ленты и будет выделено.', confirmUnpromote: 'Снять продвижение с этого объявления?',
+      toastPromoted: 'Объявление продвинуто', toastUnpromoted: 'Продвижение снято',
+      logActionPromote: 'продвинул(а) объявление', logActionUnpromote: 'снял(а) продвижение с объявления',
       similarTitle: 'Похожие объявления', adTag: 'Реклама', loadingMore: 'Загрузка…',
       editTitle: 'Редактировать объявление', submitEdit: 'Сохранить изменения',
       reportSheetTitle: 'Пожаловаться на объявление', reportCommentLabel: 'Комментарий (необязательно)', reportCommentPh: 'Опишите проблему подробнее…', submitReportBtn: 'Отправить жалобу',
@@ -215,6 +219,10 @@
       toastListingDeletedAdmin: 'Listing deleted', toastReviewDeleted: 'Review deleted', toastUserUnbanned: 'User unbanned',
       confirmDeleteListing: 'Delete this listing?', confirmDeleteReview: 'Delete this review?', confirmUnban: 'Unban this user?',
       topSeller: 'Top seller', editBtn: 'Edit', shareBtn: 'Share', reportBtn: 'Report',
+      badgePromoted: 'Promoted', admPromoteBtn: 'Promote', admUnpromoteBtn: 'Unpromote',
+      confirmPromote: 'Promote this listing? It will move to the top of the feed and be highlighted.', confirmUnpromote: 'Remove promotion from this listing?',
+      toastPromoted: 'Listing promoted', toastUnpromoted: 'Promotion removed',
+      logActionPromote: 'promoted listing', logActionUnpromote: 'removed promotion from listing',
       similarTitle: 'Similar listings', adTag: 'Ad', loadingMore: 'Loading…',
       editTitle: 'Edit listing', submitEdit: 'Save changes',
       reportSheetTitle: 'Report this listing', reportCommentLabel: 'Comment (optional)', reportCommentPh: 'Describe the issue in more detail…', submitReportBtn: 'Send report',
@@ -311,6 +319,10 @@
       toastListingDeletedAdmin: 'Oglas obrisan', toastReviewDeleted: 'Recenzija obrisana', toastUserUnbanned: 'Korisnik odblokiran',
       confirmDeleteListing: 'Obrisati ovaj oglas?', confirmDeleteReview: 'Obrisati ovu recenziju?', confirmUnban: 'Odblokirati ovog korisnika?',
       topSeller: 'Top prodavac', editBtn: 'Izmijeni', shareBtn: 'Podijeli', reportBtn: 'Prijavi',
+      badgePromoted: 'Izdvojeno', admPromoteBtn: 'Izdvoji', admUnpromoteBtn: 'Ukini izdvajanje',
+      confirmPromote: 'Izdvojiti ovaj oglas? Prikazaće se na vrhu liste i biće istaknut.', confirmUnpromote: 'Ukinuti izdvajanje ovog oglasa?',
+      toastPromoted: 'Oglas izdvojen', toastUnpromoted: 'Izdvajanje ukinuto',
+      logActionPromote: 'izdvojio/la oglas', logActionUnpromote: 'ukinuo/la izdvajanje oglasa',
       similarTitle: 'Slični oglasi', adTag: 'Oglas', loadingMore: 'Učitavanje…',
       editTitle: 'Izmijeni oglas', submitEdit: 'Sačuvaj izmjene',
       reportSheetTitle: 'Prijavi ovaj oglas', reportCommentLabel: 'Komentar (opciono)', reportCommentPh: 'Detaljnije opišite problem…', submitReportBtn: 'Pošalji prijavu',
@@ -546,8 +558,9 @@
   // ---------- Card rendering ----------
   function cardHTML(l) {
     return `
-      <div class="card" data-id="${l.id}">
+      <div class="card ${l.promoted ? 'promoted' : ''}" data-id="${l.id}">
         ${l.isMine ? '<span class="own-badge">МОЁ</span>' : ''}
+        ${l.promoted ? `<span class="promo-badge"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>${t('badgePromoted')}</span>` : ''}
         <div class="thumb">
           ${l.photo ? `<img src="${l.photo}" alt="">` : (catIconEmoji(l.cat))}
           <button class="fav-btn ${l.isFavorite ? 'active' : ''}" data-fav="${l.id}">
@@ -886,6 +899,8 @@
     currentDetailData = l;
     renderGallery(l.photos, l.cat);
     document.getElementById('detailPrice').textContent = fmtPrice(l.price);
+    document.getElementById('detailPromoted').style.display = l.promoted ? 'flex' : 'none';
+    document.getElementById('detailPromotedText').textContent = t('badgePromoted');
     document.getElementById('detailTitle').textContent = l.title;
     document.getElementById('detailCity').innerHTML = ICON_PIN + escapeHtml(cityLabel(l.city));
     document.getElementById('detailTime').innerHTML = ICON_CLOCK + escapeHtml(formatRelativeTime(l.createdAt));
@@ -1603,14 +1618,30 @@
         <div class="admin-row" data-id="${l.id}">
           <div class="thumb-sm">${l.photo ? `<img src="${l.photo}" alt="">` : (catIconEmoji(l.cat))}</div>
           <div class="info">
-            <div class="t">${escapeHtml(l.title)}</div>
+            <div class="t">${l.promoted ? '⚡ ' : ''}${escapeHtml(l.title)}</div>
             <div class="sub">${fmtPrice(l.price)} · ${escapeHtml(cityLabel(l.city))} · ${formatRelativeTime(l.createdAt)}</div>
             <div class="sub">${t('admSellerLabel')}: <b>${escapeHtml(l.sellerName)}</b>${l.sellerUsername ? ' (@' + escapeHtml(l.sellerUsername) + ')' : ''}</div>
+            <div style="margin-top:8px">
+              <button class="btn-secondary" style="margin:0;padding:7px 10px;font-size:11.5px" data-toggle-promote="${l.id}" data-promoted="${l.promoted ? '1' : ''}">${l.promoted ? t('admUnpromoteBtn') : t('admPromoteBtn')}</button>
+            </div>
           </div>
           <button class="admin-del-btn" data-admin-del-listing="${l.id}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2m-9 0 1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg>
           </button>
         </div>`).join('');
+      list.querySelectorAll('[data-toggle-promote]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-toggle-promote');
+          const isPromoted = !!btn.getAttribute('data-promoted');
+          if (!(await confirmAction(t(isPromoted ? 'confirmUnpromote' : 'confirmPromote')))) return;
+          try {
+            await api('POST', `/api/admin/listings/${id}/${isPromoted ? 'unpromote' : 'promote'}`);
+            showToast(t(isPromoted ? 'toastUnpromoted' : 'toastPromoted'));
+            haptic('medium');
+            renderAdminListings(); renderFeed();
+          } catch (err) { showToast(err.message); }
+        });
+      });
       list.querySelectorAll('[data-admin-del-listing]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const id = btn.getAttribute('data-admin-del-listing');
@@ -1851,6 +1882,7 @@
   const LOG_ACTION_KEYS = {
     ban: 'logActionBan', unban: 'logActionUnban', mute: 'logActionMute', unmute: 'logActionUnmute',
     delete_listing: 'logActionDeleteListing', delete_review: 'logActionDeleteReview',
+    promote: 'logActionPromote', unpromote: 'logActionUnpromote',
   };
 
   async function renderAdminLog() {
